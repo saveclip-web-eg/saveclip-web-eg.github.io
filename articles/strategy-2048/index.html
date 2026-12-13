@@ -57,6 +57,10 @@ footer a{color:var(--mut)}
 </ul>
 <h2>When the board fills up</h2>
 <p>With only two empty cells left, look at the largest tile in the corner and hunt for any matching pair beside it. That merge is what frees a cell. If there is no pair, close the run and start again rather than breaking the corner to save it.</p>
+<h2>A short worked example</h2>
+<p>Say the bottom row reads 128, 64, 32, 16 and the row above holds a loose 8 and 8 near the left. The instinct is to merge those 8s, but that frees a cell in the wrong place and leaves the bottom row unsupported. The better move is to push right first: the 16 slides into the corner column, the 8s line up above the 16, and now one down-move merges them into the 16 slot where they can grow into the chain. Two moves, one cell freed, and the corner never moved.</p>
+<h2>How to practise without wasting runs</h2>
+<p>Play ten short runs instead of one long one, and stop each run the first time you break the corner. You are not training the score, you are training the habit of checking one square before every move. Most players who reach 1024 regularly got there by playing slower, not by playing more.</p>
 <h2>Play now</h2>
 <p>Start with <a href="/games/2048/">2048</a>, move to <a href="/games/t2048x5/">the 5x5 board</a> once the corner habit sticks, and try <a href="/games/t2048x3/">the 3x3 board</a> for a short round. For a different kind of thinking, the <a href="/puzzle-games/">puzzle games section</a> has Sudoku, KenKen and Light Up.</p>
 <p><a href="/articles/best-free-brain-games/">Read next: the 10 best free brain games online</a></p>
