@@ -351,6 +351,7 @@ html[dir=rtl] .skip{left:auto;right:0;width:1px;height:1px;overflow:hidden;clip:
 .kkw.ar .kklab{left:auto;right:4px}
 .kkv{position:relative;top:2px}
 html[lang="ar"] .seo p,html[lang="ar"] .seo li,html[lang="ar"] .seo h2,html[lang="ar"] .seo h3{line-height:1.85}
+.alllinks{margin:22px 0 6px}.alllinks h2{font-size:1.05em;margin:0 0 10px}.alllinks ul{list-style:none;margin:0;padding:0;columns:3 180px;column-gap:18px}.alllinks li{margin:0 0 5px;break-inside:avoid;font-size:.86em;line-height:1.35}.alllinks a{color:#cfd8f7;text-decoration:none}.alllinks a:hover{color:#fff;text-decoration:underline}
 
 /* polish: horizontal rails + micro-interactions (no JS) */
 .grid.rail{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:2px 2px 10px;scrollbar-width:thin;overscroll-behavior-x:contain}
