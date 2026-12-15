@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Asteroid Splitter</title>
+<style>
+:root{--bg:#05070f;--fg:#e9f2ff;--acc:#7dd3fc;--warm:#fbbf24}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:radial-gradient(120% 80% at 50% 0%,#101a34 0%,var(--bg) 65%);color:var(--fg);font:16px/1.35 system-ui,"Segoe UI",Tahoma,sans-serif;display:flex;justify-content:center;align-items:stretch}
+#app{position:relative;width:100%;max-width:520px;display:flex;flex-direction:column}
+.hud{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-weight:800;font-size:.95em}
+.hud span{display:flex;gap:6px;align-items:center}
+.hud b{color:var(--acc);font-variant-numeric:tabular-nums}
+.lives{letter-spacing:2px;color:#f87171}
+.stagewrap{position:relative;flex:1;min-height:0}
+canvas{display:block;width:100%;height:100%;touch-action:none;background:transparent}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:18px;background:#05070fdd;backdrop-filter:blur(2px)}
+.overlay.hide{display:none}
+.overlay h1{font-size:1.35em;margin:0}
+.overlay p{margin:0;color:#a8bcd8;font-size:.9em;max-width:320px}
+.overlay button{font:800 1em/1 system-ui,sans-serif;border:0;border-radius:14px;padding:16px 26px;background:linear-gradient(180deg,#38bdf8,#0284c7);color:#04121f;box-shadow:0 4px 0 #075985;cursor:pointer;touch-action:manipulation}
+.overlay button:active{transform:translateY(2px);box-shadow:0 2px 0 #075985}
+.scorebig{font-size:2em;font-weight:900;color:var(--warm)}
+.hint{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:.75em;color:#7f93b3;pointer-events:none}
+body.ar .hud,body.ar .overlay{direction:rtl}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hud">
+    <span><span data-t="score">Score</span> <b id="score">0</b></span>
+    <span><span data-t="lives">Lives</span> <span class="lives" id="lives">▲▲▲</span></span>
+  </div>
+  <div class="stagewrap">
+    <canvas id="cv"></canvas>
+    <div class="hint" data-t="hint">Drag to move · your ship fires by itself</div>
+    <div class="overlay" id="ov">
+      <h1 data-t="title">Asteroid Splitter</h1>
+      <p data-t="sub">Big rocks break into two smaller ones, and the small ones break apart. Clear them all before they reach you.</p>
+      <button id="start" data-t="start">Start</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+var TXT={
+ en:{title:"Asteroid Splitter",score:"Score",lives:"Lives",start:"Start",again:"Play again",
+     hint:"Drag to move · your ship fires by itself",
+     sub:"Big rocks break into two smaller ones, and the small ones break apart. Clear them all before they reach you.",
+     over:"Game over",best:"Best"},
+ ar:{title:"تكسير الكويكبات",score:"النقاط",lives:"المحاولات",start:"ابدأ",again:"العب تاني",
+     hint:"اسحب عشان تتحرك · المركبة بتضرب لوحدها",
+     sub:"الصخرة الكبيرة بتتقسم اتنين أصغر، والصغيرة بتتكسر خالص. خلّصهم قبل ما يوصلوك.",
+     over:"انتهت اللعبة",best:"أفضل نتيجة"}
+};
+var L="en";
+try{var pp=window.parent!==window?window.parent.location.pathname:"";
+  if(pp.indexOf("/ar/")===0||document.referrer.indexOf("/ar/")>-1)L="ar";}catch(e){ if((document.referrer||"").indexOf("/ar/")>-1)L="ar"; }
+var T=TXT[L];
+function tt(k){return T[k]||TXT.en[k];}
+document.documentElement.lang=L;document.documentElement.dir=(L==="ar")?"rtl":"ltr";
+if(L==="ar")document.body.classList.add("ar");
+document.title=tt("title");
+document.querySelectorAll("[data-t]").forEach(function(e){var k=e.getAttribute("data-t");if(T[k])e.textContent=T[k];});
+
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d"),wrap=cv.parentNode;
+var ov=document.getElementById("ov"),startBtn=document.getElementById("start");
+var scoreEl=document.getElementById("score"),livesEl=document.getElementById("lives");
+var W=360,H=520,DPR=1;
+function resize(){
+  var r=wrap.getBoundingClientRect();
+  W=Math.max(240,Math.round(r.width));H=Math.max(320,Math.round(r.height));
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener("resize",resize);
+
+var rocks=[],bullets=[],parts=[],ship={x:W/2,y:H-46,r:14,fire:0},score=0,lives=3,playing=false,raf=0,last=0,spawnT=0,level=1;
+function reset(){rocks=[];bullets=[];parts=[];score=0;lives=3;level=1;spawnT=0;ship.x=W/2;ship.y=H-46;updateHud();}
+function updateHud(){scoreEl.textContent=Math.round(score);livesEl.textContent=Array(Math.max(0,lives)+1).join("▲");}
+function spawn(){
+  var big=Math.random()<0.55;
+  var size=big?3:2;
+  rocks.push({x:size*12+Math.random()*(W-size*24),y:-30,vy:26+level*6+Math.random()*14,vx:(Math.random()-0.5)*22,r:size*11,size:size,rot:Math.random()*6.28,vr:(Math.random()-0.5)*1.6,hp:size});
+}
+function burst(x,y,n,col){
+  for(var i=0;i<n;i++){var a=Math.random()*6.28,s=30+Math.random()*90;
+    parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:0.5+Math.random()*0.4,t:0,col:col||"#9fd7ff"});}
+}
+function hitRock(rk,idx){
+  score+=rk.size*10;
+  if(rk.size>1){
+    for(var i=0;i<2;i++){
+      rocks.push({x:rk.x+(i?8:-8),y:rk.y,vy:rk.vy*1.12,vx:(i?1:-1)*(30+Math.random()*30),r:(rk.size-1)*11,size:rk.size-1,rot:rk.rot,vr:(Math.random()-0.5)*2.4,hp:rk.size-1});
+    }
+  }
+  burst(rk.x,rk.y,rk.size*6,"#8ecbff");
+  rocks.splice(idx,1);
+  updateHud();
+}
+function shoot(){
+  bullets.push({x:ship.x,y:ship.y-18,vy:-520});
+}
+function step(dt){
+  var i,j;
+  ship.fire-=dt;
+  if(ship.fire<=0){shoot();ship.fire=0.22;}
+  for(i=bullets.length-1;i>=0;i--){bullets[i].y+=bullets[i].vy*dt;if(bullets[i].y<-20)bullets.splice(i,1);}
+  for(i=rocks.length-1;i>=0;i--){
+    var rk=rocks[i];rk.y+=rk.vy*dt;rk.x+=rk.vx*dt;rk.rot+=rk.vr*dt;
+    if(rk.x<rk.r){rk.x=rk.r;rk.vx=Math.abs(rk.vx);}
+    if(rk.x>W-rk.r){rk.x=W-rk.r;rk.vx=-Math.abs(rk.vx);}
+    if(rk.y>H+40){rocks.splice(i,1);continue;}
+    for(j=bullets.length-1;j>=0;j--){
+      var b=bullets[j],dx=b.x-rk.x,dy=b.y-rk.y;
+      if(dx*dx+dy*dy<(rk.r+4)*(rk.r+4)){bullets.splice(j,1);hitRock(rk,i);break;}
+    }
+    if(rocks[i]!==rk)continue;
+    var ddx=ship.x-rk.x,ddy=ship.y-rk.y;
+    if(ddx*ddx+ddy*ddy<(rk.r+ship.r)*(rk.r+ship.r)){
+      burst(rk.x,rk.y,16,"#fca5a5");rocks.splice(i,1);lives--;updateHud();
+      if(lives<=0){gameOver();return;}
+    }
+  }
+  for(i=parts.length-1;i>=0;i--){var p=parts[i];p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=60*dt;if(p.t>p.life)parts.splice(i,1);}
+  spawnT-=dt;
+  if(spawnT<=0){spawn();spawnT=Math.max(0.35,1.15-level*0.06);}
+  level=1+Math.floor(score/120);
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  var g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#0a1226");g.addColorStop(1,"#05070f");
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="#ffffff22";
+  for(var i=0;i<40;i++){var sx=(i*97)%W,sy=((i*61)+(performance.now()/90)%H)%H;ctx.fillRect(sx,sy,1.6,1.6);}
+  // rocks
+  for(var k=0;k<rocks.length;k++){
+    var rk=rocks[k];
+    ctx.save();ctx.translate(rk.x,rk.y);ctx.rotate(rk.rot);
+    var rg=ctx.createRadialGradient(-rk.r*0.3,-rk.r*0.3,rk.r*0.2,0,0,rk.r);
+    rg.addColorStop(0,"#b9c6d8");rg.addColorStop(1,"#4a5568");
+    ctx.fillStyle=rg;
+    ctx.beginPath();
+    for(var a=0;a<7;a++){
+      var ang=a/7*6.283,rad=rk.r*(0.82+((a*37)%10)/28);
+      if(a===0)ctx.moveTo(Math.cos(ang)*rad,Math.sin(ang)*rad);else ctx.lineTo(Math.cos(ang)*rad,Math.sin(ang)*rad);
+    }
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle="#94a3b8";ctx.lineWidth=1;ctx.stroke();
+    ctx.restore();
+  }
+  // bullets
+  ctx.fillStyle="#7dd3fc";
+  for(var b=0;b<bullets.length;b++){var bb=bullets[b];ctx.fillRect(bb.x-2,bb.y-10,4,12);}
+  // ship
+  ctx.save();ctx.translate(ship.x,ship.y);
+  ctx.fillStyle="#e2f3ff";
+  ctx.beginPath();ctx.moveTo(0,-16);ctx.lineTo(12,12);ctx.lineTo(0,6);ctx.lineTo(-12,12);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#38bdf8";ctx.fillRect(-3,-4,6,10);
+  ctx.restore();
+  // particles
+  for(var p=0;p<parts.length;p++){var pt=parts[p];ctx.globalAlpha=Math.max(0,1-pt.t/pt.life);ctx.fillStyle=pt.col;ctx.fillRect(pt.x,pt.y,2.4,2.4);}
+  ctx.globalAlpha=1;
+}
+function loop(t){
+  if(!playing)return;
+  if(!last)last=t;
+  var dt=Math.min(0.05,(t-last)/1000);last=t;
+  step(dt);draw();raf=requestAnimationFrame(loop);
+}
+function start(){
+  resize();reset();playing=true;last=0;ov.classList.add("hide");
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+}
+function gameOver(){
+  playing=false;cancelAnimationFrame(raf);
+  var best=+(localStorage.getItem("astbest")||0);
+  if(Math.round(score)>best){localStorage.setItem("astbest",String(Math.round(score)));best=Math.round(score);}
+  ov.innerHTML='<h1>'+tt("over")+'</h1><p class="scorebig">'+Math.round(score)+'</p><p>'+tt("best")+': '+Math.round(best)+'</p><button id="start">'+tt("again")+'</button>';
+  ov.classList.remove("hide");
+  document.getElementById("start").addEventListener("click",start);
+}
+startBtn.addEventListener("click",start);
+
+function moveTo(clientX){
+  var r=cv.getBoundingClientRect();
+  var x=clientX-r.left;
+  ship.x=Math.max(ship.r+2,Math.min(W-ship.r-2,x));
+}
+var dragging=false;
+cv.addEventListener("pointerdown",function(e){dragging=true;moveTo(e.clientX);cv.setPointerCapture(e.pointerId);});
+cv.addEventListener("pointermove",function(e){if(dragging)moveTo(e.clientX);});
+cv.addEventListener("pointerup",function(){dragging=false;});
+cv.addEventListener("pointercancel",function(){dragging=false;});
+window.addEventListener("keydown",function(e){
+  if(!playing)return;
+  if(e.key==="ArrowLeft"||e.key==="a")ship.x=Math.max(ship.r+2,ship.x-22);
+  if(e.key==="ArrowRight"||e.key==="d")ship.x=Math.min(W-ship.r-2,ship.x+22);
+});
+resize();draw();updateHud();
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c706bd4279354fd9a67dd4fb667e933c"}'></script><!-- End Cloudflare Web Analytics --></body>
+</html>
