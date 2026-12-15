@@ -13,7 +13,9 @@ if(!id){var all=document.querySelectorAll(".grid:not(.mosaic)>a.tile[href^='/gam
 row("#recent",lget("recent"));row("#favs",lget("favs"))}
 if(id){var h="/games/"+id+"/",r=lget("recent").filter(function(x){return x!==h});r.unshift(h);store.set("recent",JSON.stringify(r.slice(0,8)))}
 if(id){var s=document.createElement("script");s.src="/assets/games.js?v=4a7947dddc";s.onload=function(){mount(id)};s.onerror=function(){var m=$('#msg');if(m)m.innerHTML='The game could not load. Check your connection and <a href="">reload the page</a>.'};document.body.appendChild(s)}
-function mount(id){var g=window.ARCADIA.byId[id];if(!g){var m0=$('#msg');if(m0)m0.textContent='This game could not load. Please reload the page.';return}var stage=$("#stage"),sc=$("#sc"),bs=$("#bs"),msg=$("#msg"),rs=$("#rs"),cleanFn=null;
+function mount(id){var g=window.ARCADIA.byId[id];
+ if(!g&&!window.__retried){window.__retried=1;var r=document.createElement("script");r.src="/assets/games.js?retry="+Date.now();r.onload=function(){mount(id)};r.onerror=function(){var m1=$('#msg');if(m1)m1.textContent='This game could not load. Please reload the page.'};document.body.appendChild(r);return}
+ if(!g){var m0=$('#msg');if(m0)m0.textContent='This game could not load. Please reload the page.';return}var stage=$("#stage"),sc=$("#sc"),bs=$("#bs"),msg=$("#msg"),rs=$("#rs"),cleanFn=null;
  bs.textContent="Best: "+(store.get("best-"+id)||0);
  var api={score:function(n){sc.textContent="Score: "+n},best:function(n){var k="best-"+id,o=+store.get(k)||0;if(n>o){store.set(k,String(n));bs.textContent="Best: "+n}},msg:function(t){msg.textContent=t},onRestart:function(){}};
  function start(){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();if(cleanFn){cleanFn();cleanFn=null}stage.innerHTML="";document.querySelectorAll(".stagebox .pad").forEach(function(e){e.remove()});msg.textContent="";sc.textContent="Score: 0";cleanFn=g.init(stage,api)}
