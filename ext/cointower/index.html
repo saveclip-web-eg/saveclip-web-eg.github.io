@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Coin Tower Merge</title>
+<style>
+:root{--bg:#12100e;--card:#241c14;--line:#4a3a26;--fg:#fff6e8;--mut:#c9b193;--gold:#f2c14e;--gold2:#b8860b;--ok:#7ed9a2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(120% 70% at 50% 0%,#3a2a15 0%,var(--bg) 62%);color:var(--fg);font:16px/1.4 system-ui,"Segoe UI",Tahoma,sans-serif;display:flex;justify-content:center;padding:10px}
+#app{width:100%;max-width:460px;display:flex;flex-direction:column;gap:10px}
+h1{font-size:1.1em;margin:2px 0 0;text-align:center}
+.hud{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hud div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+.hud b{display:block;font-size:1.1em;font-variant-numeric:tabular-nums}
+.hud small{color:var(--mut);font-size:.72em;text-transform:uppercase;letter-spacing:.4px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.cell{position:relative;aspect-ratio:1;border-radius:12px;border:1px dashed #3b2d1d;background:#1b1611;display:flex;align-items:center;justify-content:center;font-weight:800;cursor:pointer;touch-action:manipulation;user-select:none;overflow:hidden}
+.cell.has{border-style:solid;background:linear-gradient(180deg,#4a3517,#2a1f10);border-color:var(--gold2);box-shadow:inset 0 0 0 1px #f2c14e33}
+.cell.sel{outline:3px solid var(--gold);outline-offset:-3px}
+.cell .lv{font-size:clamp(14px,4.6vw,22px);color:#ffe9b0;text-shadow:0 1px 2px #000a}
+.cell .coin{position:absolute;inset:12%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe08a,#e0a52a 55%,#8a5c0b);opacity:.55}
+.cell.merge{animation:pop .3s ease-out}
+@keyframes pop{0%{transform:scale(.86)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+.row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+button{font:800 .95em/1 system-ui,sans-serif;border-radius:12px;border:1px solid #6b5027;background:linear-gradient(180deg,#f7d27a,#d79a26);color:#2c1e06;padding:14px;box-shadow:0 3px 0 #8a5c0b;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #8a5c0b}
+button.ghost{background:#2a2116;color:var(--fg);border-color:#4a3a26;box-shadow:none;font-weight:700;padding:12px}
+.hint{color:var(--mut);font-size:.82em;text-align:center;min-height:1.2em}
+.fly{position:fixed;pointer-events:none;font-weight:800;color:#ffe9b0;text-shadow:0 2px 6px #000a;animation:fly .9s ease-out forwards;z-index:9}
+@keyframes fly{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-52px)}}
+footer{color:var(--mut);font-size:.76em;text-align:center;margin:4px 0 12px;line-height:1.5}
+body.ar{direction:rtl}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1 data-i="title">Coin Tower Merge</h1>
+  <div class="hud">
+    <div><b id="coins">0</b><small data-i="coins">Coins</small></div>
+    <div><b id="rate">0</b><small data-i="rate">Coins / sec</small></div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="row">
+    <button id="add" data-i="add">Add a coin</button>
+    <button class="ghost" id="sell" data-i="sell">Sell cheapest</button>
+  </div>
+  <div class="hint" id="hint"></div>
+  <footer data-i="foot">Tap a coin, then tap another coin of the same level to merge them into the next level. Higher coins earn more every second, even while you are away.</footer>
+</div>
+<script>
+(function(){
+var TXT={
+ en:{title:"Coin Tower Merge",coins:"Coins",rate:"Coins / sec",add:"Add a coin",sell:"Sell cheapest",
+     hintSel:"Now tap another coin with the same number.",
+     hintMerge:"Merged. Level {n} earns more.",
+     hintFull:"The board is full. Sell a coin or merge two.",
+     hintSell:"Sold the cheapest coin.",
+     foot:"Tap a coin, then tap another coin of the same level to merge them into the next level. Higher coins earn more every second, even while you are away.",
+     away:"You were away {t}. Your towers kept earning."},
+ ar:{title:"برج العملات",coins:"كوينز",rate:"كوينز في الثانية",add:"زوّد عملة",sell:"بيع الأرخص",
+     hintSel:"دلوقتي اضغط على عملة تانية بنفس الرقم.",
+     hintMerge:"اتدمجت. المستوى {n} بيكسب أكتر.",
+     hintFull:"البورد اتملى. بيع عملة أو ادمج اتنين.",
+     hintSell:"اتعملت أعلى عملة رخيصة اتباعت.",
+     foot:"اضغط على عملة، وبعدها اضغط على عملة تانية بنفس الرقم عشان تدمجهم للمستوى اللي بعده. العملات الأعلى بتكسب أكتر كل ثانية، حتى وانت بعيد.",
+     away:"كنت بعيد {t}. الأبراج فضلت تكسب."}
+};
+var lang="en";
+try{
+  var p=window.parent!==window?window.parent.location.pathname:"";
+  if(p.indexOf("/ar/")===0||document.referrer.indexOf("/ar/")>-1)lang="ar";
+}catch(e){ if((document.referrer||"").indexOf("/ar/")>-1)lang="ar"; }
+var T=TXT[lang];
+document.documentElement.lang=lang;
+document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+if(lang==="ar")document.body.classList.add("ar");
+document.title=T.title;
+document.querySelectorAll("[data-i]").forEach(function(el){var k=el.getAttribute("data-i");if(T[k])el.textContent=T[k];});
+
+var N=25,KEY="cointower-v1";
+var S={cells:new Array(N).fill(0),coins:0,last:Date.now()};
+function load(){try{var r=localStorage.getItem(KEY);if(!r)return;var o=JSON.parse(r);
+  if(o.cells&&o.cells.length===N)S.cells=o.cells.map(function(x){return +x||0});
+  if(typeof o.coins==="number")S.coins=o.coins;
+  if(typeof o.last==="number")S.last=o.last;}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function rate(){var r=0;for(var i=0;i<N;i++)if(S.cells[i]>0)r+=S.cells[i]*0.25;return r;}
+function fmt(n){n=Math.floor(n);if(n<1000)return String(n);if(n<1e6)return (n/1000).toFixed(n<1e4?1:0)+"k";return (n/1e6).toFixed(1)+"M";}
+var grid=document.getElementById("grid"),coinsEl=document.getElementById("coins"),rateEl=document.getElementById("rate"),hintEl=document.getElementById("hint");
+var sel=-1;
+function build(){
+  grid.innerHTML="";
+  for(var i=0;i<N;i++){
+    var d=document.createElement("div");
+    d.className="cell";d.setAttribute("data-i",i);
+    d.innerHTML='<span class="coin"></span><span class="lv"></span>';
+    grid.appendChild(d);
+  }
+  grid.addEventListener("click",function(e){
+    var c=e.target.closest(".cell");if(!c)return;
+    var i=+c.getAttribute("data-i");
+    tap(i,c);
+  });
+}
+function draw(){
+  var kids=grid.children;
+  for(var i=0;i<N;i++){
+    var c=kids[i],lv=S.cells[i];
+    c.classList.toggle("has",lv>0);
+    c.classList.toggle("sel",i===sel);
+    c.querySelector(".lv").textContent=lv>0?lv:"";
+    c.querySelector(".coin").style.opacity=lv>0?Math.min(.75,.3+lv*.06):0;
+  }
+  coinsEl.textContent=fmt(S.coins);
+  rateEl.textContent=rate().toFixed(2);
+}
+function fly(el,txt){
+  var r=el.getBoundingClientRect();
+  var s=document.createElement("span");s.className="fly";s.textContent=txt;
+  s.style.left=(r.left+r.width/2)+"px";s.style.top=(r.top+6)+"px";
+  document.body.appendChild(s);setTimeout(function(){s.remove();},900);
+}
+function tap(i,el){
+  var lv=S.cells[i];
+  if(sel===-1){
+    if(lv===0){hintEl.textContent=T.hintFull;return}
+    sel=i;hintEl.textContent=T.hintSel;draw();return;
+  }
+  if(sel===i){sel=-1;hintEl.textContent="";draw();return}
+  if(S.cells[sel]===lv&&lv>0){
+    S.cells[sel]=0;S.cells[i]=lv+1;
+    el.classList.remove("merge");void el.offsetWidth;el.classList.add("merge");
+    fly(el,"Lv "+(lv+1));
+    hintEl.textContent=T.hintMerge.replace("{n}",lv+1);
+    sel=-1;draw();save();return;
+  }
+  if(lv===0){S.cells[i]=S.cells[sel];S.cells[sel]=0;sel=-1;hintEl.textContent="";draw();save();return}
+  sel=i;hintEl.textContent=T.hintSel;draw();
+}
+document.getElementById("add").addEventListener("click",function(){
+  var empty=-1;
+  for(var i=0;i<N;i++)if(S.cells[i]===0){empty=i;break}
+  if(empty<0){hintEl.textContent=T.hintFull;return}
+  S.cells[empty]=1;fly(grid.children[empty],"Lv 1");draw();save();
+});
+document.getElementById("sell").addEventListener("click",function(){
+  var best=-1,bestLv=99;
+  for(var i=0;i<N;i++){var lv=S.cells[i];if(lv>0&&lv<bestLv){bestLv=lv;best=i}}
+  if(best<0){hintEl.textContent=T.hintFull;return}
+  S.coins+=Math.pow(2,bestLv-1);
+  S.cells[best]=0;sel=-1;
+  hintEl.textContent=T.hintSell;draw();save();
+});
+load();
+var away=Date.now()-S.last;
+if(away>60000){
+  var gain=rate()*Math.min(away,8*3600*1000)/1000;
+  if(gain>0){
+    S.coins+=gain;
+    var mins=Math.round(Math.min(away,8*3600*1000)/60000);
+    hintEl.textContent=T.away.replace("{t}",mins>=60?Math.round(mins/60)+"h":mins+"m");
+  }
+}
+build();draw();
+var lastTick=Date.now();
+setInterval(function(){
+  var now=Date.now(),dt=(now-lastTick)/1000;lastTick=now;
+  S.coins+=rate()*dt;S.last=now;draw();
+},250);
+setInterval(save,2000);
+window.addEventListener("visibilitychange",function(){if(document.hidden)save();else{var dt=Math.min((Date.now()-S.last)/1000,8*3600);S.coins+=rate()*dt;S.last=Date.now();draw();}});
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c706bd4279354fd9a67dd4fb667e933c"}'></script><!-- End Cloudflare Web Analytics --></body>
+</html>
