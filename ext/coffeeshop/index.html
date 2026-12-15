@@ -43,7 +43,7 @@ footer{margin:6px 0 14px;color:var(--mut);font-size:.76em;text-align:center;line
   <button class="tap" id="serve">Serve a customer (+coins)</button>
   <div class="up">
     <div class="card"><h2>Grinder</h2><p id="grinderRate">0 beans / sec</p><button data-buy="grinder">Upgrade<small><span id="grinderCost">10</span> beans</small></button></div>
-    <div class="card"><h2>Brewer</h2><p id="brewerRate">0 cups / sec</p><button data-buy="brewer">Upgrade<small><span id="brewerCost">25</span> cups</small></button></div>
+    <div class="card"><h2>Brewer</h2><p id="brewerRate">0 cups / sec</p><button data-buy="brewer">Upgrade<small><span id="brewerCost">40</span> beans</small></button></div>
     <div class="card"><h2>Counter</h2><p id="counterRate">0 coins / sec</p><button data-buy="counter">Upgrade<small><span id="counterCost">50</span> coins</small></button></div>
   </div>
   <footer>Everything is saved in this browser. Come back later and the shop keeps working.</footer>
@@ -59,13 +59,13 @@ function load(){
   }catch(e){}
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+var COST={grinder:{cur:"beans",base:10},brewer:{cur:"beans",base:40},counter:{cur:"cups",base:25}};
 function cost(kind){
-  var lvl=S[kind],base={grinder:10,brewer:25,counter:50}[kind];
-  return Math.floor(base*Math.pow(1.65,lvl));
+  return Math.floor(COST[kind].base*Math.pow(1.65,S[kind]));
 }
 function rates(){
   return {
-    beans:S.grinder*1.0,
+    beans:0.5+S.grinder*1.0,
     cups:S.brewer*1.0,
     coins:S.counter*1.0
   };
@@ -100,15 +100,14 @@ function render(){
   var cg=cost("grinder"),cb=cost("brewer"),cc=cost("counter");
   el.grinderCost.textContent=fmt(cg);el.brewerCost.textContent=fmt(cb);el.counterCost.textContent=fmt(cc);
   document.querySelector('[data-buy="grinder"]').disabled=S.beans<cg;
-  document.querySelector('[data-buy="brewer"]').disabled=S.cups<cb;
-  document.querySelector('[data-buy="counter"]').disabled=S.coins<cc;
+  document.querySelector('[data-buy="brewer"]').disabled=S.beans<cb;
+  document.querySelector('[data-buy="counter"]').disabled=S.cups<cc;
 }
 document.querySelectorAll("[data-buy]").forEach(function(btn){
   btn.addEventListener("click",function(){
     var k=btn.getAttribute("data-buy"),c=cost(k);
-    if(k==="grinder"&&S.beans>=c){S.beans-=c;S.grinder++;}
-    else if(k==="brewer"&&S.cups>=c){S.cups-=c;S.brewer++;}
-    else if(k==="counter"&&S.coins>=c){S.coins-=c;S.counter++;}
+    var cur=COST[k].cur;
+    if(S[cur]>=c){S[cur]-=c;S[k]++;}
     render();save();
   });
 });
