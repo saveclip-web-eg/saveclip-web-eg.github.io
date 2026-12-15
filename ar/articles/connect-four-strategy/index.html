@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>أربعة في صف: العمود اللي في النص والتهديد اللي بيكسب</title>
+<meta name="description" content="دليل عملي لأربعة في صف: ليه العمود الوسطاني أهم، إزاي تعمل تهديد مزدوج، الغلطة اللي بتسلّم الجولة، وترتيب تمرين على خمس لوحات.">
+<link rel="canonical" href="https://saveclip-web-eg.github.io/ar/articles/connect-four-strategy/">
+<link rel="alternate" hreflang="ar" href="https://saveclip-web-eg.github.io/ar/articles/connect-four-strategy/">
+<link rel="alternate" hreflang="en" href="https://saveclip-web-eg.github.io/articles/connect-four-strategy/">
+<link rel="alternate" hreflang="x-default" href="https://saveclip-web-eg.github.io/articles/connect-four-strategy/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article"><meta property="og:title" content="أربعة في صف: العمود اللي في النص والتهديد اللي بيكسب">
+<meta property="og:description" content="دليل عملي لأربعة في صف: ليه العمود الوسطاني أهم، إزاي تعمل تهديد مزدوج، الغلطة اللي بتسلّم الجولة، وترتيب تمرين على خمس لوحات."><meta property="og:url" content="https://saveclip-web-eg.github.io/ar/articles/connect-four-strategy/">
+<link rel="stylesheet" href="/assets/style.css">
+<style>
+:root{--bg:#0B1020;--fg:#EAF0FF;--mut:#9FB0D0;--acc:#5B8CFF}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 system-ui,"Segoe UI",Tahoma,sans-serif}
+a{color:var(--acc)}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 60px}
+header.top{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0 18px;border-bottom:1px solid #1E2740}
+header.top a{color:var(--fg);text-decoration:none;font-weight:700}
+h1{font-size:1.7em;line-height:1.3;margin:.6em 0 .4em}
+h2{font-size:1.22em;margin:1.6em 0 .5em}
+ul{padding-inline-start:1.2em}
+li{margin:.45em 0}
+.crumb{font-size:.9em;color:var(--mut)}
+.note{background:#141B31;border:1px solid #22304F;border-radius:12px;padding:12px 14px;margin:1.2em 0}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid #1E2740;color:var(--mut);font-size:.9em}
+footer a{color:var(--mut)}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "أربعة في صف: العمود اللي في النص والتهديد اللي بيكسب", "description": "دليل عملي لأربعة في صف: ليه العمود الوسطاني أهم، إزاي تعمل تهديد مزدوج، الغلطة اللي بتسلّم الجولة، وترتيب تمرين على خمس لوحات.", "inLanguage": "ar", "datePublished": "2026-12-15", "dateModified": "2026-12-15", "mainEntityOfPage": "https://saveclip-web-eg.github.io/ar/articles/connect-four-strategy/", "author": {"@type": "Organization", "name": "Arcadia Games"}, "publisher": {"@type": "Organization", "name": "Arcadia Games"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "الرئيسية", "item": "https://saveclip-web-eg.github.io/ar/"}, {"@type": "ListItem", "position": 2, "name": "مقالات", "item": "https://saveclip-web-eg.github.io/ar/articles/connect-four-strategy/"}]}</script>
+</head><body><div class="wrap">
+<header class="top"><a href="https://saveclip-web-eg.github.io/ar/">Arcadia Games</a><a href="https://saveclip-web-eg.github.io/articles/connect-four-strategy/">English</a></header>
+<p class="crumb"><a href="https://saveclip-web-eg.github.io/ar/">الرئيسية</a> &rsaquo; مقالات &rsaquo; أربعة في صف: العمود اللي في النص</p>
+<h1>أربعة في صف: العمود اللي في النص</h1>
+
+<p>أربعة في صف بتبان لعبة أطفال لحد ما تلعب مع واحد بيمسك العمود اللي في النص من أول حركة ويكسبك في تسع حركات. القواعد بسيطة: بتنزّل قرص في عمود، القرص بيستقر فوق اللي قبله، وأول واحد يكوّن أربعة على خط أفقي أو رأسي أو مايل بيكسب. باللعب المثالي من الطرفين اللاعب الأول بيكسب، يعني اللعبة مش حظ. وكل خسارة ليها سبب تقدر تلاقيه.</p>
+<h2>ليه العمود اللي في النص بيكسب</h2>
+<p>القرص في النص بيبقى داخل في خطوط أكتر بكتير من القرص على الطرف. عُدّ الخطوط اللي بتعدّي على مربع واحد: الأعمدة الوسطانية بتشترك في عدد أكبر بكتير منها على الحواف. عشان كده أول تلات حركات في أي لعبة قوية بيبقوا العمود اللي في النص، وبعده العمودين اللي حواليه. على اللوحة العادية بـ٧ أعمدة الترتيب هو: النص، وبعدين يمين أو شمال النص، وبعدين الناحية التانية. لو بدأت من الركن، هتقضي باقي اللعبة بتجري ورا نفسك.</p>
+<h2>اعمل تهديدات، مش صفوف</h2>
+<p>تلاتة في صف لوحدهم مش هجوم، ده إعلان. الخصم بيشوفه ويسدّه. اللي بيكسب هو حركة بتعمل تهديدين في نفس الوقت، لأن الخصم يقدر يسد واحد بس. أبسط تهديد مزدوج: قرص بيكمّل تلاتة أفقي وبيفتح في نفس الوقت خط مايل، أو قرص بيسيبلك تلاتة مفتوحة في قاع عمودين مختلفين. قبل ما تنزّل أي قرص اسأل: القرص ده بيعمل إيه على الصف اللي هيقف عليه، وفي العمود اللي نزل فيه، وعلى الخطين المايلين اللي بيعدّوا من المربع ده؟ لو الإجابة خط واحد، فغالبًا دي مش الحركة.</p>
+<h2>الغلطة اللي بتسلّم اللعبة</h2>
+<p>أشهر حركة خاسرة: تلعب تحت تلاتة في صف عندهم تلات أقراص في عمود. بتنزّل قرصك في العمود ده، بيقف تحتهم، وبكده إنت لسه باني الأرضية اللي الخصم كان محتاجها. قبل كل حركة، بص على كل عمود بتفكر فيه واسأل: لو لعبت هنا، المربع اللي فوقه بيكمّل إيه للخصم؟ المبتدئين بيخسروا كده باستمرار ومش شايفينها.</p>
+<h2>مين هيوصل المربع الأول</h2>
+<p>مواقف كتير بتتحول لسباق على مربع واحد. عُدّ الأقراص اللي في العمود والصف اللي محتاجه: لو مربع الفوز في الصف التالت وفيه قرصين في العمود، يبقى اللي هينزّل هناك بعد كده هياخد الصف التالت، واللي بعده هياخد الرابع. إنك تلعب الأول في العمود ده أهم من حركة أشيك في مكان تاني. وده كمان سبب إن تعبئة الأعمدة من تحت مش حركة محايدة: كل قرص بتنزّله بيغيّر مين بيملك المربعات اللي فوقه.</p>
+<h2>دفاع من غير ما تضيّع حركة</h2>
+<p>السدّ ضروري، بس لازم يعمل حاجة ليك. السدّ في النص غالبًا حركة حلوة لأنه بياخد عمود غالي وفي نفس الوقت بيوقف التهديد. السدّ على الطرف اللي بيسدّ وبس، هتندم عليه لما النص يتملى. لما تضطر تسدّ، اختار السدّ اللي بيبني خطك إنت من تحت.</p>
+<h2>ترتيب التمرين</h2>
+<p>ابدأ بلوحة صغيرة الأنماط فيها بتبان بسرعة: <a href="/ar/games/connect4mini/">أربعة في صف مصغرة</a> لوحتها ٥×٥، وتقدر تشوف شكل الجولة كلها في كام حركة. وبعدها انتقل لـ<a href="/ar/games/connect4/">اللوحة العادية</a>. لما تكسب الكمبيوتر هناك، وسّع المشكلة: <a href="/ar/games/connect4big/">لوحة ٩×٨</a> عايزة خطط أطول، و<a href="/ar/games/connect4wide/">لوحة ١٠×٦</a> بتعاقب البداية البطيئة لأن الأعمدة اللي تدافع عنها أكتر. ولو عايز نفس المهارة بأرقام مختلفة، <a href="/ar/games/connect3/">ثلاثة في صف</a> بتخلص أسرع وبتجبرك تشوف التهديد فورًا، و<a href="/ar/games/connect5/">خمسة في صف</a> على لوحة ٩×٧ بتكافئ الصبر. و<a href="/ar/games/gomoku11/">غوموكو</a> نفس الفكرة بحجارة ومن غير جاذبية، وده اختبار حقيقي إذا كنت بتقرا الخطوط فعلًا ولا لأ.</p>
+<h2>العب دلوقتي</h2>
+<p><a href="/ar/games/connect4/">أربعة في صف</a> مجانية على الموقع، بتلعب ضد الكمبيوتر، وبتشتغل على الموبايل والكمبيوتر. خد العمود اللي في النص من أول حركة وشوف كنت بتضيّع كام حركة.</p>
+
+<footer><a href="https://saveclip-web-eg.github.io/ar/">كل الألعاب</a> &middot;
+<a href="https://saveclip-web-eg.github.io/ar/about/">عن الموقع</a> &middot;
+<a href="https://saveclip-web-eg.github.io/ar/privacy/">الخصوصية</a> &middot;
+<a href="https://saveclip-web-eg.github.io/ar/contact/">اتصل بنا</a> &middot;
+<a href="https://kora-phonevs-eg.gt.tc/" rel="noopener">PhoneVs</a></footer>
+</div><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c706bd4279354fd9a67dd4fb667e933c"}'></script><!-- End Cloudflare Web Analytics --></body></html>
