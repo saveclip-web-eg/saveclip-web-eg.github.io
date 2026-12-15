@@ -129,8 +129,8 @@ function draw(){
   document.querySelector('[data-buy="array"]').disabled=S.data<c2;
   var into=S.data%STEP;
   el.prog.style.width=(into/STEP*100).toFixed(1)+"%";
-  el.progLab.textContent=tt("next",{n:(STEP-into)});
-  el.discCount.textContent=tt("found",{n:S.disc});
+  el.progLab.textContent=tt("next",{n:Math.ceil(STEP-into)});
+  el.discCount.textContent=(L==="en"&&S.disc===1)?"1 discovery":tt("found",{n:S.disc});
 }
 function discover(){
   var want=Math.floor(S.data/STEP);
