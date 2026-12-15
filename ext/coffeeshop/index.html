@@ -170,5 +170,5 @@ setInterval(save,2000);
 window.addEventListener("visibilitychange",function(){if(document.hidden)save();else{var now=Date.now();var dt=Math.min(now-S.last,MAXOFF)/1000;var r=rates();S.beans+=r.beans*dt;S.cups+=r.cups*dt;S.last=now;render();}});
 })();
 </script>
-</body>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c706bd4279354fd9a67dd4fb667e933c"}'></script><!-- End Cloudflare Web Analytics --></body>
 </html>
