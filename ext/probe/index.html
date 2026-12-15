@@ -105,6 +105,8 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function mult(){return 1+S.array*0.5;}
 function rate(){return (0.6+S.scanner*0.7)*mult();}
 function cost(k){return Math.floor({scanner:20,array:120}[k]*Math.pow(1.7,S[k]));}
+function n0(x){return Math.round(Number(x)||0);}
+function n1(x){return (Math.round((Number(x)||0)*10)/10).toFixed(1);}
 function fmt(n){n=Math.floor(n);if(n<1000)return String(n);if(n<1e6)return (n/1000).toFixed(n<1e4?1:0)+"k";return (n/1e6).toFixed(1)+"M";}
 var el={data:document.getElementById("data"),rate:document.getElementById("rate"),prog:document.getElementById("prog"),
   progLab:document.getElementById("progLab"),discCount:document.getElementById("discCount"),
@@ -119,18 +121,18 @@ function drawLog(){
   }).join("");
 }
 function draw(){
-  el.data.textContent=fmt(S.data);
-  el.rate.textContent=rate().toFixed(1);
-  el.scannerRate.textContent=tt("scannerRate",{n:((0.6+S.scanner*0.7)).toFixed(1),v:S.scanner});
-  el.arrayRate.textContent=tt("arrayRate",{n:mult().toFixed(1),v:S.array});
+  el.data.textContent=fmt(n0(S.data));
+  el.rate.textContent=n1(rate());
+  el.scannerRate.textContent=tt("scannerRate",{n:n1(0.6+S.scanner*0.7),v:n0(S.scanner)});
+  el.arrayRate.textContent=tt("arrayRate",{n:n1(mult()),v:n0(S.array)});
   var c1=cost("scanner"),c2=cost("array");
-  el.scannerCost.textContent=fmt(c1);el.arrayCost.textContent=fmt(c2);
+  el.scannerCost.textContent=fmt(n0(c1));el.arrayCost.textContent=fmt(n0(c2));
   document.querySelector('[data-buy="scanner"]').disabled=S.data<c1;
   document.querySelector('[data-buy="array"]').disabled=S.data<c2;
   var into=S.data%STEP;
-  el.prog.style.width=(into/STEP*100).toFixed(1)+"%";
-  el.progLab.textContent=tt("next",{n:Math.ceil(STEP-into)});
-  el.discCount.textContent=(L==="en"&&S.disc===1)?"1 discovery":tt("found",{n:S.disc});
+  el.prog.style.width=Math.max(0,Math.min(100,(into/STEP*100))).toFixed(1)+"%";
+  el.progLab.textContent=tt("next",{n:n0(Math.ceil(STEP-into))});
+  var dc=n0(S.disc);el.discCount.textContent=(L==="en"&&dc===1)?"1 discovery":tt("found",{n:dc});
 }
 function discover(){
   var want=Math.floor(S.data/STEP);
@@ -142,14 +144,14 @@ function discover(){
 }
 document.getElementById("scan").addEventListener("click",function(){
   var g=1+S.array*1.5;
-  S.data+=g;fly(document.getElementById("scan"),tt("gain",{n:g.toFixed(1)}));
+  S.data+=g;fly(document.getElementById("scan"),tt("gain",{n:n1(g)}));
   discover();draw();save();
 });
 document.querySelectorAll("[data-buy]").forEach(function(b){
   b.addEventListener("click",function(){
     var k=b.getAttribute("data-buy"),c=cost(k);
     if(S.data<c)return;
-    S.data-=c;S[k]++;fly(b,tt("lvl",{v:S[k]}));discover();draw();save();
+    S.data-=c;S[k]++;fly(b,tt("lvl",{v:n0(S[k])}));discover();draw();save();
   });
 });
 load();
