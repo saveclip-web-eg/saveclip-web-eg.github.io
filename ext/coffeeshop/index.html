@@ -5,17 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Coffee Shop Idle</title>
 <style>
-:root{--bg:#141018;--card:#1e1824;--line:#332a3d;--fg:#f3ecff;--mut:#b6a8c6;--acc:#f0a44b;--acc2:#7dd3a0}
+:root{--bg:#1a120c;--card:#2a1d14;--line:#4a3524;--fg:#fff4e6;--mut:#d3b394;--acc:#f5a94e;--acc2:#8bd6a6;--bar:#5b3f28}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
-body{background:radial-gradient(120% 80% at 50% 0%,#241a2c 0%,var(--bg) 60%);color:var(--fg);font:16px/1.45 system-ui,"Segoe UI",Tahoma,sans-serif;display:flex;justify-content:center;padding:10px;overflow-x:hidden}
+body{background:radial-gradient(120% 80% at 50% 0%,#3a2415 0%,var(--bg) 62%);color:var(--fg);font:16px/1.45 system-ui,"Segoe UI",Tahoma,sans-serif;display:flex;justify-content:center;padding:10px;overflow-x:hidden}
 #app{width:100%;max-width:460px;display:flex;flex-direction:column;gap:10px}
 h1{font-size:1.15em;margin:2px 0 0;text-align:center;letter-spacing:.3px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
 .stat b{display:block;font-size:1.05em;font-variant-numeric:tabular-nums}
 .stat small{color:var(--mut);font-size:.72em;letter-spacing:.4px;text-transform:uppercase}
-.tap{width:100%;padding:18px 10px;border:0;border-radius:14px;background:linear-gradient(180deg,#f7b661,#e08c2f);color:#2a1a05;font:800 1.05em/1 system-ui,sans-serif;box-shadow:0 4px 0 #a8651c;cursor:pointer;touch-action:manipulation}
+.tap{position:relative;overflow:hidden;width:100%;padding:18px 10px;border:0;border-radius:14px;background:linear-gradient(180deg,#ffc879,#e08c2f);color:#2f1c05;font:800 1.05em/1 system-ui,sans-serif;box-shadow:0 4px 0 #8f5516;cursor:pointer;touch-action:manipulation;transition:transform .06s}
+.tap .cup{font-size:1.2em;vertical-align:-2px;margin-right:6px}
 .tap:active{transform:translateY(2px);box-shadow:0 2px 0 #a8651c}
 .up{display:flex;flex-direction:column;gap:8px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}
@@ -29,22 +30,33 @@ h1{font-size:1.15em;margin:2px 0 0;text-align:center;letter-spacing:.3px}
 footer{margin:6px 0 14px;color:var(--mut);font-size:.76em;text-align:center;line-height:1.5}
 .note{background:#2a1f12;border:1px solid #5a4426;color:#ffd9a8;border-radius:10px;padding:8px 10px;font-size:.82em;text-align:center}
 .hide{display:none}
+.card{position:relative;overflow:hidden}
+.card.bought{animation:pop .45s ease-out}
+@keyframes pop{0%{box-shadow:0 0 0 0 #f5a94e99;background:#3b2717}100%{box-shadow:0 0 0 14px #f5a94e00;background:var(--card)}}
+.bar{grid-column:1/2;height:6px;border-radius:4px;background:var(--bar);overflow:hidden;margin-top:2px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f5a94e,#ffd79a);border-radius:4px;transition:width .25s}
+.card h2 .ic{margin-right:6px}
+.fly{position:fixed;pointer-events:none;font-weight:800;color:#ffd79a;text-shadow:0 2px 6px #0009;animation:fly 1s ease-out forwards;z-index:99}
+@keyframes fly{0%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-64px) scale(1.25)}
+}
+.steam{display:inline-block;animation:steam 2.4s ease-in-out infinite}
+@keyframes steam{0%,100%{transform:translateY(0);opacity:.85}50%{transform:translateY(-3px);opacity:1}}
 </style>
 </head>
 <body>
 <div id="app">
-  <h1>Coffee Shop Idle</h1>
+  <h1><span class="steam">☕</span> Coffee Shop Idle</h1>
   <div class="stats">
     <div class="stat"><b id="beans">0</b><small>Beans</small></div>
     <div class="stat"><b id="cups">0</b><small>Cups</small></div>
     <div class="stat"><b id="coins">0</b><small>Coins</small></div>
   </div>
   <div id="offline" class="note hide"></div>
-  <button class="tap" id="serve">Serve a customer (+coins)</button>
+  <button class="tap" id="serve"><span class="cup">☕</span>Serve a customer</button>
   <div class="up">
-    <div class="card"><h2>Grinder</h2><p id="grinderRate">0 beans / sec</p><button data-buy="grinder">Upgrade<small><span id="grinderCost">10</span> beans</small></button></div>
-    <div class="card"><h2>Brewer</h2><p id="brewerRate">0 cups / sec</p><button data-buy="brewer">Upgrade<small><span id="brewerCost">40</span> beans</small></button></div>
-    <div class="card"><h2>Counter</h2><p id="counterRate">0 coins / sec</p><button data-buy="counter">Upgrade<small><span id="counterCost">50</span> coins</small></button></div>
+    <div class="card" id="card-grinder"><h2><span class="ic">🫘</span>Grinder</h2><p id="grinderRate">0 beans / sec</p><button data-buy="grinder">Upgrade<small><span id="grinderCost">10</span> beans</small></button><div class="bar"><i id="bar-grinder"></i></div></div>
+    <div class="card" id="card-brewer"><h2><span class="ic">☕</span>Brewer</h2><p id="brewerRate">0 cups / sec</p><button data-buy="brewer">Upgrade<small><span id="brewerCost">40</span> beans</small></button><div class="bar"><i id="bar-brewer"></i></div></div>
+    <div class="card" id="card-counter"><h2><span class="ic">💰</span>Counter</h2><p id="counterRate">0 coins / sec</p><button data-buy="counter">Upgrade<small><span id="counterCost">25</span> cups</small></button><div class="bar"><i id="bar-counter"></i></div></div>
   </div>
   <footer>Everything is saved in this browser. Come back later and the shop keeps working.</footer>
 </div>
@@ -102,18 +114,36 @@ function render(){
   document.querySelector('[data-buy="grinder"]').disabled=S.beans<cg;
   document.querySelector('[data-buy="brewer"]').disabled=S.beans<cb;
   document.querySelector('[data-buy="counter"]').disabled=S.cups<cc;
+  var pct=function(have,need){return Math.max(0,Math.min(100,have/need*100)).toFixed(1)+"%";};
+  document.getElementById("bar-grinder").style.width=pct(S.beans,cg);
+  document.getElementById("bar-brewer").style.width=pct(S.beans,cb);
+  document.getElementById("bar-counter").style.width=pct(S.cups,cc);
 }
 document.querySelectorAll("[data-buy]").forEach(function(btn){
   btn.addEventListener("click",function(){
     var k=btn.getAttribute("data-buy"),c=cost(k);
     var cur=COST[k].cur;
-    if(S[cur]>=c){S[cur]-=c;S[k]++;}
+    if(S[cur]>=c){
+      S[cur]-=c;S[k]++;
+      var card=document.getElementById("card-"+k);
+      card.classList.remove("bought");void card.offsetWidth;card.classList.add("bought");
+      flyText(card,"level "+(S[k]));
+    }
     render();save();
   });
 });
-document.getElementById("serve").addEventListener("click",function(){
+function flyText(el,txt){
+  var r=el.getBoundingClientRect();
+  var s=document.createElement("span");
+  s.className="fly";s.textContent=txt;
+  s.style.left=(r.left+r.width/2)+"px";s.style.top=(r.top+8)+"px";
+  document.body.appendChild(s);
+  setTimeout(function(){s.remove();},1000);
+}
+document.getElementById("serve").addEventListener("click",function(e){
   var gain=1+S.counter*2;
   S.coins+=gain;
+  flyText(document.getElementById("serve"),"+"+gain+" coins");
   if(S.cups>0)S.cups=Math.max(0,S.cups-1);
   render();save();
 });
