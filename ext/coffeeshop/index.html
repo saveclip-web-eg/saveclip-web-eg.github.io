@@ -30,6 +30,8 @@ h1{font-size:1.15em;margin:2px 0 0;text-align:center;letter-spacing:.3px}
 footer{margin:6px 0 14px;color:var(--mut);font-size:.76em;text-align:center;line-height:1.5}
 .note{background:#2a1f12;border:1px solid #5a4426;color:#ffd9a8;border-radius:10px;padding:8px 10px;font-size:.82em;text-align:center}
 .hide{display:none}
+body.ar{direction:rtl}
+body.ar .card h2 .ic,body.ar .tap .cup{margin-right:0;margin-left:6px}
 .card{position:relative;overflow:hidden}
 .card.bought{animation:pop .45s ease-out}
 @keyframes pop{0%{box-shadow:0 0 0 0 #f5a94e99;background:#3b2717}100%{box-shadow:0 0 0 14px #f5a94e00;background:var(--card)}}
@@ -45,23 +47,49 @@ footer{margin:6px 0 14px;color:var(--mut);font-size:.76em;text-align:center;line
 </head>
 <body>
 <div id="app">
-  <h1><span class="steam">☕</span> Coffee Shop Idle</h1>
+  <h1><span class="steam">☕</span> <span id="ttl">Coffee Shop Idle</span></h1>
   <div class="stats">
-    <div class="stat"><b id="beans">0</b><small>Beans</small></div>
-    <div class="stat"><b id="cups">0</b><small>Cups</small></div>
-    <div class="stat"><b id="coins">0</b><small>Coins</small></div>
+    <div class="stat"><b id="beans">0</b><small data-t="beans">Beans</small></div>
+    <div class="stat"><b id="cups">0</b><small data-t="cups">Cups</small></div>
+    <div class="stat"><b id="coins">0</b><small data-t="coins">Coins</small></div>
   </div>
   <div id="offline" class="note hide"></div>
-  <button class="tap" id="serve"><span class="cup">☕</span>Serve a customer</button>
+  <button class="tap" id="serve"><span class="cup">☕</span><span id="serveTxt">Serve a customer</span></button>
   <div class="up">
-    <div class="card" id="card-grinder"><h2><span class="ic">🫘</span>Grinder</h2><p id="grinderRate">0 beans / sec</p><button data-buy="grinder">Upgrade<small><span id="grinderCost">10</span> beans</small></button><div class="bar"><i id="bar-grinder"></i></div></div>
-    <div class="card" id="card-brewer"><h2><span class="ic">☕</span>Brewer</h2><p id="brewerRate">0 cups / sec</p><button data-buy="brewer">Upgrade<small><span id="brewerCost">40</span> beans</small></button><div class="bar"><i id="bar-brewer"></i></div></div>
-    <div class="card" id="card-counter"><h2><span class="ic">💰</span>Counter</h2><p id="counterRate">0 coins / sec</p><button data-buy="counter">Upgrade<small><span id="counterCost">25</span> cups</small></button><div class="bar"><i id="bar-counter"></i></div></div>
+    <div class="card" id="card-grinder"><h2><span class="ic">🫘</span><span data-t="grinder">Grinder</span></h2><p id="grinderRate">0 beans / sec</p><button data-buy="grinder"><span data-t="upgrade">Upgrade</span><small><span id="grinderCost">10</span> <span data-t="beans">beans</span></small></button><div class="bar"><i id="bar-grinder"></i></div></div>
+    <div class="card" id="card-brewer"><h2><span class="ic">☕</span><span data-t="brewer">Brewer</span></h2><p id="brewerRate">0 cups / sec</p><button data-buy="brewer"><span data-t="upgrade">Upgrade</span><small><span id="brewerCost">40</span> <span data-t="beans">beans</span></small></button><div class="bar"><i id="bar-brewer"></i></div></div>
+    <div class="card" id="card-counter"><h2><span class="ic">💰</span><span data-t="counter">Counter</span></h2><p id="counterRate">0 coins / sec</p><button data-buy="counter"><span data-t="upgrade">Upgrade</span><small><span id="counterCost">25</span> <span data-t="cups">cups</span></small></button><div class="bar"><i id="bar-counter"></i></div></div>
   </div>
-  <footer>Everything is saved in this browser. Come back later and the shop keeps working.</footer>
+  <footer data-t="foot">Everything is saved in this browser. Come back later and the shop keeps working.</footer>
 </div>
 <script>
 (function(){
+var TXT={
+ en:{title:"Coffee Shop Idle",beans:"Beans",cups:"Cups",coins:"Coins",serve:"Serve a customer",
+     grinder:"Grinder",brewer:"Brewer",counter:"Counter",upgrade:"Upgrade",
+     perSec:"{n} {unit} / sec",level:"level {n}",cost:"{n} {unit}",
+     foot:"Everything is saved in this browser. Come back later and the shop keeps working.",
+     away:"Your shop was working while you were away ({t}). Production added.",
+     lvlUp:"level {n}",coinsFly:"+{n} coins"},
+ ar:{title:"كافيه الخدمة",beans:"فول",cups:"كوبايات",coins:"كوينز",serve:"اخدم زبون",
+     grinder:"المطحنة",brewer:"الماكينة",counter:"الكاشير",upgrade:"طوّر",
+     perSec:"{n} {unit} في الثانية",level:"مستوى {n}",cost:"{n} {unit}",
+     foot:"كل حاجة بتتحفظ في المتصفح. ارجع بعدين تلاقي المقهى شغال.",
+     away:"المقهى فضل شغال وانت بعيد ({t}). الإنتاج اتضاف.",
+     lvlUp:"مستوى {n}",coinsFly:"+{n} كوينز"}
+};
+var L="en";
+try{
+  var pp=window.parent!==window?window.parent.location.pathname:"";
+  if(pp.indexOf("/ar/")===0||document.referrer.indexOf("/ar/")>-1)L="ar";
+}catch(e){ if((document.referrer||"").indexOf("/ar/")>-1)L="ar"; }
+var T=TXT[L];
+function tt(k,v){var s=T[k]||TXT.en[k]||"";for(var q in v)s=s.split("{"+q+"}").join(v[q]);return s;}
+document.documentElement.lang=L;
+document.documentElement.dir=(L==="ar")?"rtl":"ltr";
+if(L==="ar")document.body.classList.add("ar");
+document.title=T.title;
+
 var S={beans:0,cups:0,coins:0,grinder:0,brewer:0,counter:0,last:Date.now()};
 var KEY="coffeeshop-idle-v1";
 var MAXOFF=8*3600*1000;
@@ -106,9 +134,9 @@ var el={beans:document.getElementById("beans"),cups:document.getElementById("cup
 function render(){
   el.beans.textContent=fmt(S.beans);el.cups.textContent=fmt(S.cups);el.coins.textContent=fmt(S.coins);
   var r=rates();
-  el.grinderRate.textContent=r.beans.toFixed(1)+" beans / sec  (level "+S.grinder+")";
-  el.brewerRate.textContent=r.cups.toFixed(1)+" cups / sec  (level "+S.brewer+")";
-  el.counterRate.textContent=r.coins.toFixed(1)+" coins / sec  (level "+S.counter+")";
+  el.grinderRate.textContent=tt("perSec",{n:r.beans.toFixed(1),unit:T.beans})+"  ("+tt("level",{n:S.grinder})+")";
+  el.brewerRate.textContent=tt("perSec",{n:r.cups.toFixed(1),unit:T.cups})+"  ("+tt("level",{n:S.brewer})+")";
+  el.counterRate.textContent=tt("perSec",{n:r.coins.toFixed(1),unit:T.coins})+"  ("+tt("level",{n:S.counter})+")";
   var cg=cost("grinder"),cb=cost("brewer"),cc=cost("counter");
   el.grinderCost.textContent=fmt(cg);el.brewerCost.textContent=fmt(cb);el.counterCost.textContent=fmt(cc);
   document.querySelector('[data-buy="grinder"]').disabled=S.beans<cg;
@@ -127,7 +155,7 @@ document.querySelectorAll("[data-buy]").forEach(function(btn){
       S[cur]-=c;S[k]++;
       var card=document.getElementById("card-"+k);
       card.classList.remove("bought");void card.offsetWidth;card.classList.add("bought");
-      flyText(card,"level "+(S[k]));
+      flyText(card,tt("lvlUp",{n:S[k]}));
     }
     render();save();
   });
@@ -143,15 +171,18 @@ function flyText(el,txt){
 document.getElementById("serve").addEventListener("click",function(e){
   var gain=1+S.counter*2;
   S.coins+=gain;
-  flyText(document.getElementById("serve"),"+"+gain+" coins");
+  flyText(document.getElementById("serve"),tt("coinsFly",{n:gain}));
   if(S.cups>0)S.cups=Math.max(0,S.cups-1);
   render();save();
 });
+document.querySelectorAll("[data-t]").forEach(function(e){var k=e.getAttribute("data-t");if(T[k])e.textContent=T[k];});
+document.getElementById("serveTxt").textContent=T.serve;
+document.getElementById("ttl").textContent=T.title;
 load();
 var offMs=offline();
 if(offMs){
   var mins=Math.round(offMs/60000);
-  el.off.textContent="Your shop was working while you were away ("+(mins>=60?Math.round(mins/60)+"h":mins+"m")+"). Production added.";
+  el.off.textContent=tt("away",{t:(mins>=60?Math.round(mins/60)+"h":mins+"m")});
   el.off.classList.remove("hide");
 }
 render();
