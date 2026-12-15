@@ -81,10 +81,13 @@ window.addEventListener("resize",resize);
 var rocks=[],bullets=[],parts=[],ship={x:W/2,y:H-46,r:14,fire:0},score=0,lives=3,playing=false,raf=0,last=0,spawnT=0,level=1;
 function reset(){rocks=[];bullets=[];parts=[];score=0;lives=3;level=1;spawnT=0;ship.x=W/2;ship.y=H-46;updateHud();}
 function updateHud(){scoreEl.textContent=Math.round(score);livesEl.textContent=Array(Math.max(0,lives)+1).join("▲");}
+function speedStep(){return 1+Math.floor(score/150)*0.18;}
+function spawnInterval(){return Math.max(0.9,1.4-Math.floor(score/300)*0.1);}
 function spawn(){
   var big=Math.random()<0.55;
   var size=big?3:2;
-  rocks.push({x:size*12+Math.random()*(W-size*24),y:-30,vy:26+level*6+Math.random()*14,vx:(Math.random()-0.5)*22,r:size*11,size:size,rot:Math.random()*6.28,vr:(Math.random()-0.5)*1.6,hp:size});
+  var sp=speedStep();
+  rocks.push({x:size*12+Math.random()*(W-size*24),y:-30,vy:(24+Math.random()*10)*sp,vx:(Math.random()-0.5)*18,r:size*11,size:size,rot:Math.random()*6.28,vr:(Math.random()-0.5)*1.6,hp:size});
 }
 function burst(x,y,n,col){
   for(var i=0;i<n;i++){var a=Math.random()*6.28,s=30+Math.random()*90;
@@ -127,8 +130,7 @@ function step(dt){
   }
   for(i=parts.length-1;i>=0;i--){var p=parts[i];p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=60*dt;if(p.t>p.life)parts.splice(i,1);}
   spawnT-=dt;
-  if(spawnT<=0){spawn();spawnT=Math.max(0.35,1.15-level*0.06);}
-  level=1+Math.floor(score/120);
+  if(spawnT<=0){spawn();spawnT=spawnInterval();}
 }
 function draw(){
   ctx.clearRect(0,0,W,H);
