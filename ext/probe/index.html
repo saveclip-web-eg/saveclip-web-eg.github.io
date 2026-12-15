@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Probe Space</title>
+<style>
+:root{--bg:#070b18;--card:#111a2e;--line:#24344f;--fg:#e8f1ff;--mut:#93a7c4;--acc:#5eead4;--acc2:#7c9cff;--warm:#ffd166}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(120% 80% at 50% -10%,#16224a 0%,var(--bg) 60%);color:var(--fg);font:16px/1.4 system-ui,"Segoe UI",Tahoma,sans-serif;display:flex;justify-content:center;padding:10px;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;background-image:radial-gradient(1.4px 1.4px at 20% 30%,#ffffff88,transparent),radial-gradient(1.2px 1.2px at 70% 15%,#ffffff66,transparent),radial-gradient(1.6px 1.6px at 45% 70%,#ffffff55,transparent),radial-gradient(1.2px 1.2px at 85% 60%,#ffffff77,transparent),radial-gradient(1.3px 1.3px at 12% 80%,#ffffff55,transparent);pointer-events:none;z-index:0}
+#app{position:relative;z-index:1;width:100%;max-width:460px;display:flex;flex-direction:column;gap:10px}
+h1{font-size:1.1em;margin:2px 0 0;text-align:center;letter-spacing:.4px}
+.hud{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hud div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+.hud b{display:block;font-size:1.1em;font-variant-numeric:tabular-nums;color:var(--acc)}
+.hud small{color:var(--mut);font-size:.7em;text-transform:uppercase;letter-spacing:.5px}
+.planet{position:relative;height:120px;display:flex;align-items:center;justify-content:center}
+.orb{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#9be7ff,#3b6fd4 55%,#16265c);box-shadow:0 0 30px #3b6fd455,inset -10px -10px 24px #00000066}
+.scan{position:absolute;width:120px;height:120px;border-radius:50%;border:2px solid #5eead455;animation:ping 2.4s ease-out infinite}
+@keyframes ping{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+.bar{height:10px;border-radius:6px;background:#1a2740;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5eead4,#7c9cff);transition:width .3s}
+.barlab{display:flex;justify-content:space-between;font-size:.78em;color:var(--mut);margin-top:4px}
+button{font:800 .95em/1 system-ui,sans-serif;border-radius:12px;border:1px solid #2f4667;background:linear-gradient(180deg,#3f7bff,#2551c9);color:#fff;padding:15px;box-shadow:0 3px 0 #16307a;cursor:pointer;touch-action:manipulation;width:100%}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #16307a}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+.card h2{font-size:.95em;margin:0}
+.card p{margin:0;color:var(--mut);font-size:.8em;grid-column:1/2}
+.card button{grid-row:1/3;grid-column:2/3;width:auto;min-width:96px;min-height:46px;padding:8px;font-size:.85em;background:#1d2b45;border-color:#2f4667;box-shadow:none;color:var(--fg)}
+.card button small{display:block;color:var(--acc);margin-top:3px;font-size:.95em}
+.log{background:#0d1526;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.log h2{margin:0 0 6px;font-size:.92em;color:var(--acc2)}
+.log ul{margin:0;padding:0;list-style:none;max-height:132px;overflow:auto}
+.log li{font-size:.82em;color:#cfe0f7;padding:3px 0;border-bottom:1px dashed #1d2a42}
+.log li:last-child{border-bottom:0}
+.log li b{color:var(--warm)}
+.log li.new{animation:fade .8s ease-out}
+@keyframes fade{from{background:#5eead422}to{background:transparent}}
+footer{color:var(--mut);font-size:.75em;text-align:center;margin:4px 0 12px}
+body.ar{direction:rtl}
+body.ar .card button,body.ar .log{text-align:right}
+.fly{position:fixed;pointer-events:none;font-weight:800;color:var(--acc);text-shadow:0 2px 8px #000;animation:fly .9s ease-out forwards;z-index:9}
+@keyframes fly{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-54px)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1 data-t="title">Probe Space</h1>
+  <div class="hud">
+    <div><b id="data">0</b><small data-t="data">Data</small></div>
+    <div><b id="rate">0</b><small data-t="rate">Data / sec</small></div>
+  </div>
+  <div class="planet"><div class="scan"></div><div class="orb"></div></div>
+  <button id="scan" data-t="scan">Scan the planet</button>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="barlab"><span id="progLab"></span><span id="discCount"></span></div>
+  <div class="card"><h2 data-t="scanner">Scanner</h2><p id="scannerRate"></p><button data-buy="scanner"><span data-t="buy">Upgrade</span><small><span id="scannerCost">20</span> <span data-t="data">data</span></small></button></div>
+  <div class="card"><h2 data-t="array">Signal Array</h2><p id="arrayRate"></p><button data-buy="array"><span data-t="buy">Upgrade</span><small><span id="arrayCost">120</span> <span data-t="data">data</span></small></button></div>
+  <div class="log"><h2 data-t="log">Discoveries</h2><ul id="loglist"></ul></div>
+  <footer data-t="foot">The probe keeps scanning while you are away. Every discovery is saved in this browser.</footer>
+</div>
+<script>
+(function(){
+var TXT={
+ en:{title:"Probe Space",data:"Data",rate:"Data / sec",scan:"Scan the planet",buy:"Upgrade",
+     scanner:"Scanner",array:"Signal Array",log:"Discoveries",
+     scannerRate:"{n} data / sec (level {v})",arrayRate:"×{n} from the array (level {v})",
+     next:"Next discovery in {n} data",found:"{n} discoveries",
+     empty:"Nothing found yet. Keep scanning.",
+     foot:"The probe keeps scanning while you are away. Every discovery is saved in this browser.",
+     away:"The probe kept scanning while you were away ({t}).",
+     lvl:"level {v}",gain:"+{n} data"},
+ ar:{title:"مسبار الفضاء",data:"بيانات",rate:"بيانات في الثانية",scan:"امسح الكوكب",buy:"طوّر",
+     scanner:"الماسح",array:"مصفوفة الإشارة",log:"الاكتشافات",
+     scannerRate:"{n} بيانات في الثانية (مستوى {v})",arrayRate:"×{n} من المصفوفة (مستوى {v})",
+     next:"الاكتشاف الجاي بعد {n} بيانات",found:"{n} اكتشاف",
+     empty:"لسه مفيش حاجة. كمّل المسح.",
+     foot:"المسبار بيفضل يمسح وانت بعيد. كل اكتشاف بيتحفظ في المتصفح.",
+     away:"المسبار فضل يمسح وانت بعيد ({t}).",
+     lvl:"مستوى {v}",gain:"+{n} بيانات"}
+};
+var L="en";
+try{
+  var pp=window.parent!==window?window.parent.location.pathname:"";
+  if(pp.indexOf("/ar/")===0||document.referrer.indexOf("/ar/")>-1)L="ar";
+}catch(e){ if((document.referrer||"").indexOf("/ar/")>-1)L="ar"; }
+var T=TXT[L];
+function tt(k,v){var s=T[k]||TXT.en[k]||"";v=v||{};for(var q in v)s=s.split("{"+q+"}").join(v[q]);return s;}
+document.documentElement.lang=L;document.documentElement.dir=(L==="ar")?"rtl":"ltr";
+if(L==="ar")document.body.classList.add("ar");
+document.title=T.title;
+document.querySelectorAll("[data-t]").forEach(function(e){var k=e.getAttribute("data-t");if(T[k])e.textContent=T[k];});
+
+var NAMES_EN=["Kepler Drift","Vela Basin","Tycho Shelf","Nereid Reach","Orion Spur","Halcyon Belt","Cinder Moon","Lumen Field","Pavo Deep","Aster Reach","Quiet Giant","Rhea Shelf"];
+var NAMES_AR=["حافة كبلر","حوض فيلا","رف تايكو","ممر نيريد","نتوء أوريون","حزام هالسيون","قمر الجمر","حقل الضوء","عمق بافو","ممر أستر","العملاق الهادي","رف ريا"];
+var STEP=40; // data per discovery
+var KEY="probespace-v1";
+var S={data:0,scanner:0,array:0,disc:0,last:Date.now(),log:[]};
+function load(){try{var r=localStorage.getItem(KEY);if(!r)return;var o=JSON.parse(r);
+  ["data","scanner","array","disc","last"].forEach(function(k){if(typeof o[k]==="number")S[k]=o[k]});
+  if(Array.isArray(o.log))S.log=o.log.slice(0,30);}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function mult(){return 1+S.array*0.5;}
+function rate(){return (0.6+S.scanner*0.7)*mult();}
+function cost(k){return Math.floor({scanner:20,array:120}[k]*Math.pow(1.7,S[k]));}
+function fmt(n){n=Math.floor(n);if(n<1000)return String(n);if(n<1e6)return (n/1000).toFixed(n<1e4?1:0)+"k";return (n/1e6).toFixed(1)+"M";}
+var el={data:document.getElementById("data"),rate:document.getElementById("rate"),prog:document.getElementById("prog"),
+  progLab:document.getElementById("progLab"),discCount:document.getElementById("discCount"),
+  scannerRate:document.getElementById("scannerRate"),arrayRate:document.getElementById("arrayRate"),
+  scannerCost:document.getElementById("scannerCost"),arrayCost:document.getElementById("arrayCost"),loglist:document.getElementById("loglist")};
+function fly(elx,txt){var r=elx.getBoundingClientRect();var s=document.createElement("span");s.className="fly";s.textContent=txt;s.style.left=(r.left+r.width/2)+"px";s.style.top=(r.top+4)+"px";document.body.appendChild(s);setTimeout(function(){s.remove();},900);}
+function drawLog(){
+  if(!S.log.length){el.loglist.innerHTML='<li style="opacity:.7">'+tt("empty")+'</li>';return;}
+  el.loglist.innerHTML=S.log.slice().reverse().map(function(d,i){
+    var nm=(L==="ar"?NAMES_AR:NAMES_EN)[d%12];
+    return '<li'+(i===0?' class="new"':'')+'><b>#'+(d+1)+'</b> '+nm+'</li>';
+  }).join("");
+}
+function draw(){
+  el.data.textContent=fmt(S.data);
+  el.rate.textContent=rate().toFixed(1);
+  el.scannerRate.textContent=tt("scannerRate",{n:((0.6+S.scanner*0.7)).toFixed(1),v:S.scanner});
+  el.arrayRate.textContent=tt("arrayRate",{n:mult().toFixed(1),v:S.array});
+  var c1=cost("scanner"),c2=cost("array");
+  el.scannerCost.textContent=fmt(c1);el.arrayCost.textContent=fmt(c2);
+  document.querySelector('[data-buy="scanner"]').disabled=S.data<c1;
+  document.querySelector('[data-buy="array"]').disabled=S.data<c2;
+  var into=S.data%STEP;
+  el.prog.style.width=(into/STEP*100).toFixed(1)+"%";
+  el.progLab.textContent=tt("next",{n:(STEP-into)});
+  el.discCount.textContent=tt("found",{n:S.disc});
+}
+function discover(){
+  var want=Math.floor(S.data/STEP);
+  if(want>S.disc){
+    while(S.disc<want){S.log.push(S.disc);S.disc++;}
+    if(S.log.length>30)S.log=S.log.slice(-30);
+    drawLog();save();
+  }
+}
+document.getElementById("scan").addEventListener("click",function(){
+  var g=1+S.array*1.5;
+  S.data+=g;fly(document.getElementById("scan"),tt("gain",{n:g.toFixed(1)}));
+  discover();draw();save();
+});
+document.querySelectorAll("[data-buy]").forEach(function(b){
+  b.addEventListener("click",function(){
+    var k=b.getAttribute("data-buy"),c=cost(k);
+    if(S.data<c)return;
+    S.data-=c;S[k]++;fly(b,tt("lvl",{v:S[k]}));discover();draw();save();
+  });
+});
+load();
+var away=Date.now()-S.last;
+if(away>60000){
+  var secs=Math.min(away,8*3600*1000)/1000;
+  S.data+=rate()*secs;
+  var mins=Math.round(secs/60);
+  var note=document.createElement("p");
+  note.style.cssText="margin:0;color:#93a7c4;font-size:.8em;text-align:center";
+  note.textContent=tt("away",{t:(mins>=60?Math.round(mins/60)+"h":mins+"m")});
+  document.getElementById("app").insertBefore(note,document.querySelector(".planet"));
+}
+drawLog();discover();draw();
+var lastTick=Date.now();
+setInterval(function(){
+  var now=Date.now(),dt=(now-lastTick)/1000;lastTick=now;
+  S.data+=rate()*dt;S.last=now;discover();draw();
+},250);
+setInterval(save,2000);
+window.addEventListener("visibilitychange",function(){
+  if(document.hidden)save();
+  else{var dt=Math.min((Date.now()-S.last)/1000,8*3600);S.data+=rate()*dt;S.last=Date.now();discover();draw();}
+});
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c706bd4279354fd9a67dd4fb667e933c"}'></script><!-- End Cloudflare Web Analytics --></body>
+</html>
