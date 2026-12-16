@@ -181,9 +181,9 @@ function draw(){
   if(drag){ctx.strokeStyle="rgba(74,222,128,.8)";ctx.lineWidth=3;ctx.setLineDash([7,7]);
     ctx.beginPath();ctx.moveTo(ball.x,ball.y);ctx.lineTo(drag.x,drag.y);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle="rgba(74,222,128,.35)";ctx.beginPath();ctx.arc(drag.x,drag.y,12,0,6.283);ctx.fill();}
-  if(msg){ctx.fillStyle="rgba(4,21,11,.65)";ctx.fillRect(0,H*0.42,W,H*0.1);
+  if(msg){ctx.fillStyle="rgba(4,21,11,.72)";ctx.fillRect(0,H*0.60,W,H*0.1);
     ctx.fillStyle="#fbbf24";ctx.font="900 "+(W*0.075)+"px system-ui,sans-serif";ctx.textAlign="center";
-    ctx.fillText(msg,W/2,H*0.49);ctx.textAlign="left";}
+    ctx.fillText(msg,W/2,H*0.67);ctx.textAlign="left";}
 }
 function loop(t){
   if(!playing)return;
