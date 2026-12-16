@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Free Kick</title>
+<style>
+:root{--bg:#07120c;--fg:#eaf7ee;--acc:#4ade80;--warm:#fbbf24}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:radial-gradient(120% 80% at 50% 0%,#123524 0%,var(--bg) 65%);color:var(--fg);font:16px/1.35 system-ui,"Segoe UI",Tahoma,sans-serif;display:flex;justify-content:center;align-items:stretch}
+#app{position:relative;width:100%;max-width:520px;display:flex;flex-direction:column}
+.hud{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-weight:800;font-size:.92em;gap:6px}
+.hud span{display:flex;gap:5px;align-items:center;white-space:nowrap}
+.hud b{color:var(--acc);font-variant-numeric:tabular-nums}
+.stagewrap{position:relative;flex:1;min-height:0}
+canvas{display:block;width:100%;height:100%;touch-action:none;background:transparent}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:18px;background:#07120cdd;backdrop-filter:blur(2px)}
+.overlay.hide{display:none}
+.overlay h1{font-size:1.35em;margin:0}
+.overlay p{margin:0;color:#a8c8b4;font-size:.9em;max-width:330px}
+.overlay button{font:800 1em/1 system-ui,sans-serif;border:0;border-radius:14px;padding:16px 26px;background:linear-gradient(180deg,#4ade80,#16a34a);color:#04150b;box-shadow:0 4px 0 #15803d;cursor:pointer;touch-action:manipulation}
+.overlay button:active{transform:translateY(2px);box-shadow:0 2px 0 #15803d}
+.scorebig{font-size:2em;font-weight:900;color:var(--warm)}
+.hint{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:.75em;color:#7fa88f;pointer-events:none}
+body.ar .hud,body.ar .overlay{direction:rtl}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hud">
+    <span><span data-t="goals">Goals</span> <b id="goals">0</b></span>
+    <span><span data-t="shots">Shots</span> <b id="shots">0/10</b></span>
+    <span><span data-t="streak">Streak</span> <b id="streak">0</b></span>
+  </div>
+  <div class="stagewrap">
+    <canvas id="cv"></canvas>
+    <div class="hint" data-t="hint">Drag from the ball to aim, then let go</div>
+    <div class="overlay" id="ov">
+      <h1 data-t="title">Free Kick</h1>
+      <p data-t="sub">Ten free kicks. Drag from the ball to bend it round the wall and past the keeper.</p>
+      <button id="start" data-t="start">Start</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+var TXT={
+ en:{title:"Free Kick",goals:"Goals",shots:"Shots",streak:"Streak",start:"Start",again:"Play again",
+     hint:"Drag from the ball to aim, then let go",
+     sub:"Ten free kicks. Drag from the ball to bend it round the wall and past the keeper.",
+     over:"Full time",best:"Best",goal:"Goal!",saved:"Saved",blocked:"Wall",wide:"Wide"},
+ ar:{title:"الضربة الحرة",goals:"أهداف",shots:"الضربات",streak:"متتالية",start:"ابدأ",again:"العب تاني",
+     hint:"اسحب من الكورة عشان تصوّب، وبعدها سيب",
+     sub:"عشر ضربات حرة. اسحب من الكورة عشان تلويها حوالين الحائط وتعدّي الحارس.",
+     over:"نهاية المباراة",best:"أفضل نتيجة",goal:"هدف!",saved:"تصدّى",blocked:"الحائط",wide:"بره"}
+};
+var L="en";
+try{var pp=window.parent!==window?window.parent.location.pathname:"";
+  if(pp.indexOf("/ar/")===0||document.referrer.indexOf("/ar/")>-1)L="ar";}catch(e){ if((document.referrer||"").indexOf("/ar/")>-1)L="ar"; }
+var T=TXT[L];
+function tt(k){return T[k]||TXT.en[k];}
+document.documentElement.lang=L;document.documentElement.dir=(L==="ar")?"rtl":"ltr";
+if(L==="ar")document.body.classList.add("ar");
+document.title=tt("title");
+document.querySelectorAll("[data-t]").forEach(function(e){var k=e.getAttribute("data-t");if(T[k])e.textContent=T[k];});
+
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d"),wrap=cv.parentNode;
+var ov=document.getElementById("ov"),startBtn=document.getElementById("start");
+var gEl=document.getElementById("goals"),sEl=document.getElementById("shots"),stEl=document.getElementById("streak"),hintEl=document.querySelector(".hint");
+var W=360,H=520,DPR=1;
+function resize(){
+  var r=wrap.getBoundingClientRect();
+  W=Math.max(240,Math.round(r.width));H=Math.max(320,Math.round(r.height));
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  layout();
+}
+window.addEventListener("resize",resize);
+
+var goal={x:0,y:0,w:0,h:0},keeper={x:0,y:0,w:0,h:0,dir:1,sp:60,tx:0},wall=[],ball={x:0,y:0,r:9},shot=null;
+var goals=0,shots=0,maxShots=10,streak=0,best=0,playing=false,raf=0,last=0,msg="",msgT=0,drag=null;
+
+function layout(){
+  goal.w=Math.min(W*0.78,330);goal.x=(W-goal.w)/2;goal.y=H*0.12;goal.h=H*0.16;
+  keeper.w=goal.w*0.20;keeper.h=goal.h*0.72;keeper.y=goal.y+goal.h-keeper.h;
+  if(keeper.tx===0)keeper.tx=goal.x+goal.w/2;
+  wall=[];
+  var n=3,ww=goal.w*0.17,gap=goal.w*0.03;
+  var startX=goal.x+goal.w/2-(n*ww+(n-1)*gap)/2;
+  for(var i=0;i<n;i++)wall.push({x:startX+i*(ww+gap),y:goal.y+goal.h+ (H*0.13),w:ww,h:H*0.055});
+  ball.x=W/2;ball.y=H*0.86;ball.r=Math.max(8,W*0.028);
+}
+function reset(){goals=0;shots=0;streak=0;msg="";msgT=0;drag=null;shot=null;keeper.tx=goal.x+goal.w/2;keeper.x=keeper.tx-keeper.w/2;updateHud();}
+function updateHud(){gEl.textContent=goals;sEl.textContent=shots+"/"+maxShots;stEl.textContent=streak;}
+function keeperSpeed(){return 40+goals*7;}
+function step(dt){
+  var ks=keeperSpeed();
+  if(shot){
+    var b=shot;
+    b.t+=dt/b.dur;
+    if(b.t>=1){
+      resolveShot();
+    }else{
+      var t=b.t,e=1-t;
+      b.x=e*e*b.x0+2*e*t*b.cx+t*t*b.x1;
+      b.y=e*e*b.y0+2*e*t*b.cy+t*t*b.y1;
+    }
+  }
+  // keeper drifts towards target
+  var kc=keeper.x+keeper.w/2;
+  if(Math.abs(keeper.tx-kc)>2){keeper.x+=(keeper.tx-kc>0?1:-1)*ks*dt;}
+  keeper.x=Math.max(goal.x-keeper.w*0.15,Math.min(goal.x+goal.w-keeper.w*0.85,keeper.x));
+  if(msgT>0){msgT-=dt;if(msgT<=0)nextShot();}
+}
+function nextShot(){
+  if(shots>=maxShots){gameOver();return;}
+  drag=null;shot=null;msg="";
+  keeper.tx=goal.x+keeper.w/2+Math.random()*(goal.w-keeper.w);
+}
+function shoot(px,py){
+  if(shots>=maxShots)return;
+  var tx=Math.max(goal.x-10,Math.min(goal.x+goal.w+10,px));
+  var ty=Math.max(goal.y-6,Math.min(goal.y+goal.h+10,py));
+  var bend=(tx-(ball.x+ (tx-ball.x)*0.5))*0.9;
+  shot={t:0,dur:0.75,x0:ball.x,y0:ball.y,x1:tx,y1:ty,cx:(ball.x+tx)/2+bend,cy:(ball.y+ty)/2-ball.r*2,
+        x:ball.x,y:ball.y,px:px,py:py};
+  shots++;
+  updateHud();
+  // keeper guesses a side, better with more goals
+  var bias=(goals/14);
+  var guess=goal.x+keeper.w/2+Math.random()*(goal.w-keeper.w);
+  if(Math.random()<bias)guess=tx-keeper.w/2;
+  keeper.tx=guess;
+}
+function resolveShot(){
+  var b=shot,res="wide";
+  // keeper save
+  var kc=keeper.x+keeper.w/2;
+  if(b.y1>goal.y-4&&b.y1<goal.y+goal.h+8){
+    if(Math.abs(kc-b.x1)<keeper.w*0.62)res="saved";
+    else if(b.x1>goal.x&&b.x1<goal.x+goal.w)res="goal";
+    else res="wide";
+  }
+  if(res==="goal"){
+    for(var i=0;i<wall.length;i++){
+      var wl=wall[i];
+      if(b.x1>wl.x&&b.x1<wl.x+wl.w&&b.y1>wl.y-wl.h*0.2&&b.y1<wl.y+wl.h)res="blocked";
+    }
+  }
+  if(res==="goal"){goals++;streak++;if(streak>best)best=streak;msg=tt("goal");}
+  else{streak=0;msg=tt(res);}
+  msgT=0.9;shot=null;updateHud();
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  var g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#123524");g.addColorStop(1,"#07120c");
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // pitch lines
+  ctx.strokeStyle="rgba(255,255,255,.10)";ctx.lineWidth=2;
+  ctx.strokeRect(W*0.06,H*0.30,W*0.88,H*0.56);
+  ctx.beginPath();ctx.arc(W/2,H*0.30,W*0.20,0,Math.PI);ctx.stroke();
+  // goal frame
+  ctx.fillStyle="rgba(255,255,255,.10)";ctx.fillRect(goal.x,goal.y,goal.w,goal.h);
+  ctx.strokeStyle="#e5f7ea";ctx.lineWidth=4;ctx.strokeRect(goal.x,goal.y,goal.w,goal.h);
+  ctx.strokeStyle="rgba(255,255,255,.25)";ctx.lineWidth=1;
+  for(var gx=goal.x+goal.w/6;gx<goal.x+goal.w;gx+=goal.w/6){ctx.beginPath();ctx.moveTo(gx,goal.y);ctx.lineTo(gx,goal.y+goal.h);ctx.stroke();}
+  // keeper
+  ctx.fillStyle="#fbbf24";ctx.fillRect(keeper.x,keeper.y,keeper.w,keeper.h);
+  ctx.fillStyle="#0b1a12";ctx.fillRect(keeper.x+keeper.w*0.25,keeper.y+keeper.h*0.2,keeper.w*0.5,keeper.h*0.18);
+  // wall
+  ctx.fillStyle="#94a3b8";
+  for(var i=0;i<wall.length;i++){var wl=wall[i];ctx.fillRect(wl.x,wl.y-wl.h,wl.w,wl.h);}
+  // ball
+  if(shot){ctx.fillStyle="#ffffff";ctx.beginPath();ctx.arc(shot.x,shot.y,ball.r,0,6.283);ctx.fill();
+    ctx.fillStyle="#0b1a12";ctx.beginPath();ctx.arc(shot.x,shot.y,ball.r*0.42,0,6.283);ctx.fill();}
+  else{ctx.fillStyle="#ffffff";ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,6.283);ctx.fill();
+    ctx.fillStyle="#0b1a12";ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r*0.42,0,6.283);ctx.fill();}
+  // aim line
+  if(drag){ctx.strokeStyle="rgba(74,222,128,.8)";ctx.lineWidth=3;ctx.setLineDash([7,7]);
+    ctx.beginPath();ctx.moveTo(ball.x,ball.y);ctx.lineTo(drag.x,drag.y);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle="rgba(74,222,128,.35)";ctx.beginPath();ctx.arc(drag.x,drag.y,12,0,6.283);ctx.fill();}
+  if(msg){ctx.fillStyle="rgba(4,21,11,.65)";ctx.fillRect(0,H*0.42,W,H*0.1);
+    ctx.fillStyle="#fbbf24";ctx.font="900 "+(W*0.075)+"px system-ui,sans-serif";ctx.textAlign="center";
+    ctx.fillText(msg,W/2,H*0.49);ctx.textAlign="left";}
+}
+function loop(t){
+  if(!playing)return;
+  if(!last)last=t;
+  var dt=Math.min(0.05,(t-last)/1000);last=t;
+  step(dt);draw();raf=requestAnimationFrame(loop);
+}
+function start(){
+  resize();reset();playing=true;last=0;ov.classList.add("hide");if(hintEl)hintEl.style.opacity="0";
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+}
+function gameOver(){
+  playing=false;cancelAnimationFrame(raf);
+  var bst=+(localStorage.getItem("freekickbest")||0);
+  if(goals>bst){localStorage.setItem("freekickbest",String(goals));bst=goals;}
+  ov.innerHTML='<h1>'+tt("over")+'</h1><p class="scorebig">'+goals+"/"+maxShots+'</p><p>'+tt("best")+': '+bst+'</p><button id="start">'+tt("again")+'</button>';
+  ov.classList.remove("hide");
+  document.getElementById("start").addEventListener("click",start);
+}
+startBtn.addEventListener("click",start);
+
+function pt(e){var r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+cv.addEventListener("pointerdown",function(e){
+  if(!playing||shot||msgT>0)return;
+  e.preventDefault();
+  var p=pt(e),dx=p.x-ball.x,dy=p.y-ball.y;
+  if(dx*dx+dy*dy<Math.pow(ball.r+34,2)){drag={x:p.x,y:p.y};cv.setPointerCapture(e.pointerId);}
+});
+cv.addEventListener("pointermove",function(e){
+  if(!drag)return;
+  var p=pt(e);drag.x=p.x;drag.y=p.y;
+});
+cv.addEventListener("pointerup",function(e){
+  if(!drag)return;
+  var p=pt(e);drag=null;
+  shoot(p.x,p.y);
+});
+cv.addEventListener("pointercancel",function(){drag=null;});
+resize();draw();updateHud();
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c706bd4279354fd9a67dd4fb667e933c"}'></script><!-- End Cloudflare Web Analytics --></body>
+</html>
