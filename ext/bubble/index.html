@@ -70,7 +70,7 @@ document.querySelectorAll("[data-t]").forEach(function(e){var k=e.getAttribute("
 
 var cv=document.getElementById("cv"),ctx=cv.getContext("2d"),wrap=cv.parentNode;
 var ov=document.getElementById("ov"),startBtn=document.getElementById("start");
-var scoreEl=document.getElementById("score"),livesEl=document.getElementById("lives"),cbEl=document.getElementById("cb"),comboEl=document.getElementById("combo");
+var scoreEl=document.getElementById("score"),livesEl=document.getElementById("lives"),cbEl=document.getElementById("cb"),comboEl=document.getElementById("combo"),hintEl=document.querySelector(".hint");
 var W=360,H=520,DPR=1;
 function resize(){
   var r=wrap.getBoundingClientRect();
@@ -173,7 +173,7 @@ function loop(t){
   step(dt);draw();raf=requestAnimationFrame(loop);
 }
 function start(){
-  resize();reset();playing=true;last=0;ov.classList.add("hide");
+  resize();reset();playing=true;last=0;ov.classList.add("hide");if(hintEl)hintEl.style.opacity="0";
   cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
 }
 function gameOver(){
