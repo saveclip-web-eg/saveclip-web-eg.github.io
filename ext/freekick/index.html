@@ -45,6 +45,9 @@ body.ar .hud,body.ar .overlay{direction:rtl}
 </div>
 <script>
 (function(){
+var __psL=-1,__psT=0;
+function postScore(n,en,ar){n=Math.round(n||0);if(n===__psL||Date.now()-__psT<400)return;__psL=n;__psT=Date.now();try{if(window.parent!==window)window.parent.postMessage({arcScore:n,arcLabel:{en:en,ar:ar}},"*")}catch(e){}}
+
 var TXT={
  en:{title:"Free Kick",goals:"Goals",shots:"Shots",streak:"Streak",start:"Start",again:"Play again",
      hint:"Drag from the ball to aim, then let go",
@@ -93,7 +96,7 @@ function layout(){
   ball.x=W/2;ball.y=H*0.86;ball.r=Math.max(8,W*0.028);
 }
 function reset(){goals=0;shots=0;streak=0;msg="";msgT=0;drag=null;shot=null;keeper.tx=goal.x+goal.w/2;keeper.x=keeper.tx-keeper.w/2;updateHud();}
-function updateHud(){gEl.textContent=goals;sEl.textContent=shots+"/"+maxShots;stEl.textContent=streak;}
+function updateHud(){gEl.textContent=goals;postScore(goals,"Goals","أهداف");sEl.textContent=shots+"/"+maxShots;stEl.textContent=streak;}
 function keeperSpeed(){return 40+goals*7;}
 function step(dt){
   var ks=keeperSpeed();

@@ -48,6 +48,9 @@ body.ar .hud,body.ar .overlay{direction:rtl}
 </div>
 <script>
 (function(){
+var __psL=-1,__psT=0;
+function postScore(n,en,ar){n=Math.round(n||0);if(n===__psL||Date.now()-__psT<400)return;__psL=n;__psT=Date.now();try{if(window.parent!==window)window.parent.postMessage({arcScore:n,arcLabel:{en:en,ar:ar}},"*")}catch(e){}}
+
 var TXT={
  en:{title:"Bubble Burst",score:"Score",lives:"Lives",combo:"Combo",start:"Start",again:"Play again",
      hint:"Tap the bubbles · big ones split in two",
@@ -86,7 +89,7 @@ var bubbles=[],parts=[],score=0,lives=3,pops=0,level=1,combo=1,comboT=0,playing=
 
 function reset(){bubbles=[];parts=[];score=0;lives=3;pops=0;level=1;combo=1;comboT=0;spawnT=0.4;updateHud();}
 function updateHud(){
-  scoreEl.textContent=Math.round(score);
+  scoreEl.textContent=Math.round(score);postScore(score,"Score","النقاط");
   livesEl.textContent=Array(Math.max(0,lives)+1).join("▲");
   cbEl.textContent="x"+combo;
   comboEl.className="combo"+(combo>1?" on":"");

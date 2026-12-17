@@ -63,6 +63,9 @@ body.ar .card button,body.ar .log{text-align:right}
 </div>
 <script>
 (function(){
+var __psL=-1,__psT=0;
+function postScore(n,en,ar){n=Math.round(n||0);if(n===__psL||Date.now()-__psT<400)return;__psL=n;__psT=Date.now();try{if(window.parent!==window)window.parent.postMessage({arcScore:n,arcLabel:{en:en,ar:ar}},"*")}catch(e){}}
+
 var TXT={
  en:{title:"Probe Space",data:"Data",rate:"Data / sec",scan:"Scan the planet",buy:"Upgrade",
      scanner:"Scanner",array:"Signal Array",log:"Discoveries",
@@ -121,7 +124,7 @@ function drawLog(){
   }).join("");
 }
 function draw(){
-  el.data.textContent=fmt(n0(S.data));
+  el.data.textContent=fmt(n0(S.data));postScore(n0(S.data),"Data","بيانات");
   el.rate.textContent=n1(rate());
   el.scannerRate.textContent=tt("scannerRate",{n:n1(0.6+S.scanner*0.7),v:n0(S.scanner)});
   el.arrayRate.textContent=tt("arrayRate",{n:n1(mult()),v:n0(S.array)});

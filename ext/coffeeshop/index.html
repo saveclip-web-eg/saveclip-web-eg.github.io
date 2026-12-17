@@ -64,6 +64,9 @@ body.ar .card h2 .ic,body.ar .tap .cup{margin-right:0;margin-left:6px}
 </div>
 <script>
 (function(){
+var __psL=-1,__psT=0;
+function postScore(n,en,ar){n=Math.round(n||0);if(n===__psL||Date.now()-__psT<400)return;__psL=n;__psT=Date.now();try{if(window.parent!==window)window.parent.postMessage({arcScore:n,arcLabel:{en:en,ar:ar}},"*")}catch(e){}}
+
 var TXT={
  en:{title:"Coffee Shop Idle",beans:"Beans",cups:"Cups",coins:"Coins",serve:"Serve a customer",
      grinder:"Grinder",brewer:"Brewer",counter:"Counter",upgrade:"Upgrade",
@@ -132,7 +135,7 @@ var el={beans:document.getElementById("beans"),cups:document.getElementById("cup
   grinderCost:document.getElementById("grinderCost"),brewerCost:document.getElementById("brewerCost"),counterCost:document.getElementById("counterCost"),
   off:document.getElementById("offline")};
 function render(){
-  el.beans.textContent=fmt(S.beans);el.cups.textContent=fmt(S.cups);el.coins.textContent=fmt(S.coins);
+  el.beans.textContent=fmt(S.beans);el.cups.textContent=fmt(S.cups);el.coins.textContent=fmt(S.coins);postScore(S.coins,"Coins","كوينز");
   var r=rates();
   el.grinderRate.textContent=tt("perSec",{n:r.beans.toFixed(1),unit:T.beans})+"  ("+tt("level",{n:S.grinder})+")";
   el.brewerRate.textContent=tt("perSec",{n:r.cups.toFixed(1),unit:T.cups})+"  ("+tt("level",{n:S.brewer})+")";

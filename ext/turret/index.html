@@ -46,6 +46,9 @@ body.ar .hud,body.ar .overlay{direction:rtl}
 </div>
 <script>
 (function(){
+var __psL=-1,__psT=0;
+function postScore(n,en,ar){n=Math.round(n||0);if(n===__psL||Date.now()-__psT<400)return;__psL=n;__psT=Date.now();try{if(window.parent!==window)window.parent.postMessage({arcScore:n,arcLabel:{en:en,ar:ar}},"*")}catch(e){}}
+
 var TXT={
  en:{title:"Turret 360",score:"Score",wave:"Wave",lives:"Lives",start:"Start",again:"Play again",
      hint:"Drag to aim · the turret fires by itself",
@@ -87,7 +90,7 @@ function reset(){
   enemies=[];bullets=[];parts=[];score=0;lives=3;wave=1;kills=0;spawnT=0.8;
   turret.aim=-Math.PI/2;turret.fire=0;center();updateHud();
 }
-function updateHud(){scoreEl.textContent=Math.round(score);waveEl.textContent=wave;livesEl.textContent=Array(Math.max(0,lives)+1).join("▲");}
+function updateHud(){scoreEl.textContent=Math.round(score);postScore(score,"Score","النقاط");waveEl.textContent=wave;livesEl.textContent=Array(Math.max(0,lives)+1).join("▲");}
 function spawnInterval(){return Math.max(0.85,2.3-(wave-1)*0.11);}
 function speedMul(){return 1+(wave-1)*0.08;}
 function pickType(){

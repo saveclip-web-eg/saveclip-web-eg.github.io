@@ -45,6 +45,9 @@ body.ar .hud,body.ar .overlay{direction:rtl}
 </div>
 <script>
 (function(){
+var __psL=-1,__psT=0;
+function postScore(n,en,ar){n=Math.round(n||0);if(n===__psL||Date.now()-__psT<400)return;__psL=n;__psT=Date.now();try{if(window.parent!==window)window.parent.postMessage({arcScore:n,arcLabel:{en:en,ar:ar}},"*")}catch(e){}}
+
 var TXT={
  en:{title:"Asteroid Splitter",score:"Score",lives:"Lives",start:"Start",again:"Play again",
      hint:"Drag to move · your ship fires by itself",
@@ -80,7 +83,7 @@ window.addEventListener("resize",resize);
 
 var rocks=[],bullets=[],parts=[],ship={x:W/2,y:H-46,r:14,fire:0},score=0,lives=3,playing=false,raf=0,last=0,spawnT=0,level=1;
 function reset(){rocks=[];bullets=[];parts=[];score=0;lives=3;level=1;spawnT=0;ship.x=W/2;ship.y=H-46;updateHud();}
-function updateHud(){scoreEl.textContent=Math.round(score);livesEl.textContent=Array(Math.max(0,lives)+1).join("▲");}
+function updateHud(){scoreEl.textContent=Math.round(score);postScore(score,"Score","النقاط");livesEl.textContent=Array(Math.max(0,lives)+1).join("▲");}
 function speedStep(){return 1+Math.floor(score/150)*0.18;}
 function spawnInterval(){return Math.max(0.9,1.4-Math.floor(score/300)*0.1);}
 function spawn(){
