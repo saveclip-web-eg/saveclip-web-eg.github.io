@@ -52,7 +52,7 @@ body.ar{direction:rtl}
 <script>
 (function(){
 var __psL=-1,__psT=0;
-function postScore(n,en,ar){n=Math.round(n||0);if(n===__psL||Date.now()-__psT<400)return;__psL=n;__psT=Date.now();try{if(window.parent!==window)window.parent.postMessage({arcScore:n,arcLabel:{en:en,ar:ar}},"*")}catch(e){}}
+function postScore(n,en,ar){n=Math.floor(n||0);if(n===__psL||Date.now()-__psT<400)return;__psL=n;__psT=Date.now();try{if(window.parent!==window)window.parent.postMessage({arcScore:n,arcLabel:{en:en,ar:ar}},"*")}catch(e){}}
 
 var TXT={
  en:{title:"Coin Tower Merge",coins:"Coins",rate:"Coins / sec",add:"Add a coin",sell:"Sell cheapest",
