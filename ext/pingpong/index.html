@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ping Pong Rush</title>
+<style>
+:root{--bg:#0a0f1c;--fg:#eaf2ff;--acc:#38bdf8;--warm:#fbbf24}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:radial-gradient(120% 80% at 50% 0%,#13223c 0%,var(--bg) 65%);color:var(--fg);font:16px/1.35 system-ui,"Segoe UI",Tahoma,sans-serif;display:flex;justify-content:center;align-items:stretch}
+#app{position:relative;width:100%;max-width:520px;display:flex;flex-direction:column}
+.hud{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-weight:800;font-size:.92em;gap:6px}
+.hud span{display:flex;gap:5px;align-items:center;white-space:nowrap}
+.hud b{color:var(--acc);font-variant-numeric:tabular-nums}
+.stagewrap{position:relative;flex:1;min-height:0}
+canvas{display:block;width:100%;height:100%;touch-action:none;background:transparent}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:18px;background:#0a0f1cdd;backdrop-filter:blur(2px)}
+.overlay.hide{display:none}
+.overlay h1{font-size:1.35em;margin:0}
+.overlay p{margin:0;color:#a8bcd8;font-size:.9em;max-width:330px}
+.overlay button{font:800 1em/1 system-ui,sans-serif;border:0;border-radius:14px;padding:16px 26px;background:linear-gradient(180deg,#38bdf8,#0284c7);color:#04121f;box-shadow:0 4px 0 #075985;cursor:pointer;touch-action:manipulation}
+.overlay button:active{transform:translateY(2px);box-shadow:0 2px 0 #075985}
+.scorebig{font-size:2em;font-weight:900;color:var(--warm)}
+.hint{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:.75em;color:#7f93b3;pointer-events:none}
+body.ar .hud,body.ar .overlay{direction:rtl}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hud">
+    <span><span data-t="you">You</span> <b id="me">0</b></span>
+    <span><span data-t="rally">Rally</span> <b id="rally">0</b></span>
+    <span><span data-t="cpu">CPU</span> <b id="cpu">0</b></span>
+  </div>
+  <div class="stagewrap">
+    <canvas id="cv"></canvas>
+    <div class="hint" data-t="hint">Drag anywhere to move your paddle</div>
+    <div class="overlay" id="ov">
+      <h1 data-t="title">Ping Pong Rush</h1>
+      <p data-t="sub">First to seven points. The ball gets faster with every rally, and swiping as you hit adds spin.</p>
+      <button id="start" data-t="start">Start</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+var __psL=-1,__psT=0;
+function postScore(n,en,ar){n=Math.floor(n||0);if(n===__psL||Date.now()-__psT<400)return;__psL=n;__psT=Date.now();try{if(window.parent!==window)window.parent.postMessage({arcScore:n,arcLabel:{en:en,ar:ar}},"*")}catch(e){}}
+
+var TXT={
+ en:{title:"Ping Pong Rush",you:"You",cpu:"CPU",rally:"Rally",start:"Start",again:"Play again",
+     hint:"Drag anywhere to move your paddle",
+     sub:"First to seven points. The ball gets faster with every rally, and swiping as you hit adds spin.",
+     win:"You win",lose:"CPU wins",best:"Best rally"},
+ ar:{title:"بينج بونج سريع",you:"أنت",cpu:"الحاسوب",rally:"متتالية",start:"ابدأ",again:"العب تاني",
+     hint:"اسحب في أي مكان عشان تحرّك المضرب",
+     sub:"أول واحد يوصل ٧ نقاط بيكسب. الكورة بتسرع مع كل تبادل، والسحبة وقت الضرب بتضيف لفة.",
+     win:"كسبت",lose:"الحاسوب كسب",best:"أطول متتالية"}
+};
+var L="en";
+try{var pp=window.parent!==window?window.parent.location.pathname:"";
+  if(pp.indexOf("/ar/")===0||document.referrer.indexOf("/ar/")>-1)L="ar";}catch(e){ if((document.referrer||"").indexOf("/ar/")>-1)L="ar"; }
+var T=TXT[L];
+function tt(k){return T[k]||TXT.en[k];}
+document.documentElement.lang=L;document.documentElement.dir=(L==="ar")?"rtl":"ltr";
+if(L==="ar")document.body.classList.add("ar");
+document.title=tt("title");
+document.querySelectorAll("[data-t]").forEach(function(e){var k=e.getAttribute("data-t");if(T[k])e.textContent=T[k];});
+
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d"),wrap=cv.parentNode;
+var ov=document.getElementById("ov"),startBtn=document.getElementById("start");
+var meEl=document.getElementById("me"),cpuEl=document.getElementById("cpu"),rallyEl=document.getElementById("rally"),hintEl=document.querySelector(".hint");
+var W=360,H=520,DPR=1;
+function resize(){
+  var r=wrap.getBoundingClientRect();
+  W=Math.max(240,Math.round(r.width));H=Math.max(320,Math.round(r.height));
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  layout();
+}
+window.addEventListener("resize",resize);
+
+var padW=0,padH=0,ballR=0,me={x:0,y:0,vx:0},cpu={x:0,y:0,vx:0},ball={x:0,y:0,vx:0,vy:0,spin:0};
+var myScore=0,cpuScore=0,rally=0,bestRally=0,playing=false,raf=0,last=0,serving=0,winner="";
+function layout(){
+  padW=Math.max(64,W*0.26);padH=Math.max(10,H*0.018);
+  ballR=Math.max(6,W*0.022);
+  me.y=H-padH-14;cpu.y=14;
+  if(!me.x){me.x=W/2-padW/2;cpu.x=W/2-padW/2;}
+}
+function reset(){myScore=0;cpuScore=0;rally=0;winner="";serving=0.9;ball.x=W/2;ball.y=H/2;ball.vx=0;ball.vy=0;me.x=W/2-padW/2;cpu.x=W/2-padW/2;updateHud();}
+function updateHud(){meEl.textContent=myScore;cpuEl.textContent=cpuScore;rallyEl.textContent=rally;postScore(myScore,"Points","نقاط");}
+function serve(dir){
+  var ang=(Math.random()*0.5-0.25);
+  var sp=Math.min(430,220+rally*12);
+  ball.x=W/2;ball.y=H/2;ball.spin=0;
+  ball.vx=Math.sin(ang)*sp;ball.vy=Math.cos(ang)*sp*(dir>0?1:-1);
+}
+function bouncePaddle(p,isMe){
+  var rel=(ball.x-(p.x+padW/2))/(padW/2);
+  rel=Math.max(-1,Math.min(1,rel));
+  var sp=Math.min(520,Math.hypot(ball.vx,ball.vy)*1.06);
+  var ang=rel*0.9;
+  ball.vx=Math.sin(ang)*sp+ball.spin*0.35;
+  ball.vy=Math.cos(ang)*sp*(isMe?-1:1);
+  ball.spin*=0.5;
+  rally++;if(rally>bestRally)bestRally=rally;
+  updateHud();
+}
+function point(who){
+  if(who==="me")myScore++;else cpuScore++;
+  rally=0;updateHud();
+  if(myScore>=7||cpuScore>=7){gameOver(myScore>=7);return;}
+  serving=0.8;ball.vx=0;ball.vy=0;
+}
+function step(dt){
+  var i;
+  if(serving>0){serving-=dt;if(serving<=0)serve(myScore>=cpuScore?1:-1);return;}
+  ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+  ball.spin*=0.995;
+  if(ball.x<ballR){ball.x=ballR;ball.vx=Math.abs(ball.vx);}
+  if(ball.x>W-ballR){ball.x=W-ballR;ball.vx=-Math.abs(ball.vx);}
+  // player paddle
+  me.x+=me.vx*dt;me.vx*=0.86;
+  me.x=Math.max(0,Math.min(W-padW,me.x));
+  // cpu follows with lag and error
+  var target=ball.x-padW/2+Math.sin(performance.now()/700)*padW*0.35;
+  var speed=Math.min(340,150+bestRally*14);
+  cpu.x+=Math.max(-speed*dt,Math.min(speed*dt,target-cpu.x));
+  cpu.x=Math.max(0,Math.min(W-padW,cpu.x));
+  // collisions
+  if(ball.vy>0&&ball.y+ballR>=me.y&&ball.y-ballR<=me.y+padH&&ball.x>=me.x-ballR&&ball.x<=me.x+padW+ballR){
+    ball.y=me.y-ballR;bouncePaddle(me,true);
+  }
+  if(ball.vy<0&&ball.y-ballR<=cpu.y+padH&&ball.y+ballR>=cpu.y&&ball.x>=cpu.x-ballR&&ball.x<=cpu.x+padW+ballR){
+    ball.y=cpu.y+padH+ballR;bouncePaddle(cpu,false);
+  }
+  if(ball.y>H+ballR*3){point("cpu");return;}
+  if(ball.y<-ballR*3){point("me");return;}
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  var g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#13223c");g.addColorStop(1,"#0a0f1c");
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle="rgba(255,255,255,.10)";ctx.lineWidth=2;ctx.setLineDash([10,10]);
+  ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle="#38bdf8";ctx.fillRect(me.x,me.y,padW,padH);
+  ctx.fillStyle="#f472b6";ctx.fillRect(cpu.x,cpu.y,padW,padH);
+  if(serving<=0||true){
+    ctx.fillStyle="#ffffff";ctx.beginPath();ctx.arc(ball.x,ball.y,ballR,0,6.283);ctx.fill();
+  }
+  if(winner){ctx.fillStyle="rgba(4,12,22,.7)";ctx.fillRect(0,H*0.44,W,H*0.12);
+    ctx.fillStyle=winner==="me"?"#4ade80":"#fb7185";ctx.font="900 "+(W*0.07)+"px system-ui,sans-serif";ctx.textAlign="center";
+    ctx.fillText(winner==="me"?tt("win"):tt("lose"),W/2,H*0.53);ctx.textAlign="left";}
+}
+function loop(t){
+  if(!playing)return;
+  if(!last)last=t;
+  var dt=Math.min(0.05,(t-last)/1000);last=t;
+  step(dt);draw();raf=requestAnimationFrame(loop);
+}
+function start(){
+  resize();reset();playing=true;last=0;ov.classList.add("hide");if(hintEl)hintEl.style.opacity="0";
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+}
+function gameOver(won){
+  playing=false;winner=won?"me":"cpu";draw();cancelAnimationFrame(raf);
+  var best=+(localStorage.getItem("pprushbest")||0);
+  if(bestRally>best){localStorage.setItem("pprushbest",String(bestRally));best=bestRally;}
+  setTimeout(function(){
+    ov.innerHTML='<h1>'+(won?tt("win"):tt("lose"))+'</h1><p class="scorebig">'+myScore+" - "+cpuScore+'</p><p>'+tt("best")+': '+best+'</p><button id="start">'+tt("again")+'</button>';
+    ov.classList.remove("hide");
+    document.getElementById("start").addEventListener("click",start);
+  },700);
+}
+startBtn.addEventListener("click",start);
+
+var dragging=false,lastX=0,lastT=0;
+function pt(e){var r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+cv.addEventListener("pointerdown",function(e){
+  if(!playing)return;e.preventDefault();dragging=true;
+  var p=pt(e);me.x=Math.max(0,Math.min(W-padW,p.x-padW/2));lastX=p.x;lastT=performance.now();
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener("pointermove",function(e){
+  if(!dragging||!playing)return;
+  var p=pt(e),now=performance.now(),dt=Math.max(1,now-lastT);
+  me.vx=(p.x-lastX)/dt*1000*0.5;
+  me.x=Math.max(0,Math.min(W-padW,p.x-padW/2));
+  ball.spin=Math.max(-1,Math.min(1,me.vx/900));
+  lastX=p.x;lastT=now;
+});
+cv.addEventListener("pointerup",function(){dragging=false;});
+cv.addEventListener("pointercancel",function(){dragging=false;});
+window.addEventListener("keydown",function(e){
+  if(!playing)return;
+  if(e.key==="ArrowLeft"||e.key==="a")me.x=Math.max(0,me.x-26);
+  if(e.key==="ArrowRight"||e.key==="d")me.x=Math.min(W-padW,me.x+26);
+});
+resize();draw();updateHud();
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c706bd4279354fd9a67dd4fb667e933c"}'></script><!-- End Cloudflare Web Analytics --></body>
+</html>
