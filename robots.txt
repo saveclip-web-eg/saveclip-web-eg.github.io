@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://saveclip-web-eg.github.io/sitemap-top.xml
+Sitemap: https://saveclip-web-eg.github.io/sitemap.xml
